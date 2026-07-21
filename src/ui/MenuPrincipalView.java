@@ -7,6 +7,10 @@ package ui;
 
 import ui.InventarioView;
 import ui.FallasView;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import javax.swing.JOptionPane;
 
 /**
  *
@@ -18,9 +22,9 @@ public class MenuPrincipalView extends javax.swing.JFrame {
      * Creates new form MenuPrincipalView
      */
     public MenuPrincipalView() {
-    initComponents();
-    setLocationRelativeTo(null);
-}
+        initComponents();
+        setLocationRelativeTo(null);
+    }
 
     /**
      * This method is called from within the constructor to initialize the form.
