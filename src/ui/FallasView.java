@@ -4,6 +4,7 @@ import database.Conexion;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 
 public class FallasView extends javax.swing.JFrame {
@@ -26,25 +27,38 @@ public class FallasView extends javax.swing.JFrame {
         ps = conn.prepareStatement(sql);
         rs = ps.executeQuery();
 
-        DefaultTableModel modelo = new DefaultTableModel();
-        modelo.addColumn("ID");
-        modelo.addColumn("Fecha");
-        modelo.addColumn("Descripción");
+         DefaultTableModel modelo = new DefaultTableModel(
+                new Object[]{"ID", "Fecha", "Descripción"}, 0
+            ) {
+                @Override
+                public boolean isCellEditable(int row, int column) {
+                    return false;
+                }
+            };
 
         while (rs.next()) {
-            modelo.addRow(new Object[]{
-                rs.getInt("id"),
-                rs.getString("fecha"),
-                rs.getString("estado")
-            });
+                modelo.addRow(new Object[]{
+                    rs.getInt("id"),
+                    rs.getString("fecha"),
+                    rs.getString("descripcion")
+                });
+            }
+
+            tablaFallas.setModel(modelo);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Error al cargar fallas: " + e.getMessage());
+        } finally {
+            try {
+                if (rs != null) rs.close();
+                if (ps != null) ps.close();
+                if (conn != null) conn.close();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
         }
-
-        tablaFallas.setModel(modelo);
-
-    } catch (Exception e) {
-        e.printStackTrace();
     }
-}
 
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents

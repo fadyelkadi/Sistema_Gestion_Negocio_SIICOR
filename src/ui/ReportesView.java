@@ -1,6 +1,5 @@
 package ui;
 
-import ui.MenuPrincipalView;
 import database.Conexion;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -11,11 +10,22 @@ import javax.swing.table.DefaultTableModel;
 public class ReportesView extends javax.swing.JFrame {
 
     public ReportesView() {
-    initComponents();
-    configurarTabla();
-    cargarReporte();
-    lblTotal.setText("Total vendido: 0"); // 🔥 evita confusión inicial
-}
+        initComponents();
+        configurarTabla();
+        cargarReporte();
+    }
+
+    private void configurarTabla() {
+        DefaultTableModel modelo = new DefaultTableModel(
+            new Object[]{"Fecha", "Cantidad Ventas", "Total"}, 0
+        ) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        tablaReportes.setModel(modelo);
+    }
 
     public void cargarReporte() {
 
@@ -26,29 +36,43 @@ public class ReportesView extends javax.swing.JFrame {
         try {
             conn = Conexion.conectar();
 
-            String sql = "SELECT DATE(fecha) as fecha, COUNT(*) as cantidad, SUM(total) as total FROM ventas GROUP BY DATE(fecha)";
+            String sql =
+                "SELECT DATE(fecha) AS fecha, COUNT(*) AS cantidad, SUM(total) AS total " +
+                "FROM ventas " +
+                "GROUP BY DATE(fecha) " +
+                "ORDER BY DATE(fecha) DESC";
 
             ps = conn.prepareStatement(sql);
             rs = ps.executeQuery();
 
-            DefaultTableModel modelo = new DefaultTableModel();
-            modelo.addColumn("Fecha");
-            modelo.addColumn("Cantidad Ventas");
-            modelo.addColumn("Total");
-          
+            DefaultTableModel modelo = new DefaultTableModel(
+                new Object[]{"Fecha", "Cantidad Ventas", "Total"}, 0
+            ) {
+                @Override
+                public boolean isCellEditable(int row, int column) {
+                    return false;
+                }
+            };
+
+            double totalGeneral = 0;
 
             while (rs.next()) {
+                double totalDia = rs.getDouble("total");
+                totalGeneral += totalDia;
+
                 modelo.addRow(new Object[]{
                     rs.getString("fecha"),
                     rs.getInt("cantidad"),
-                    rs.getDouble("total")
+                    totalDia
                 });
             }
 
             tablaReportes.setModel(modelo);
+            lblTotal.setText("Total vendido: " + totalGeneral);
 
         } catch (Exception e) {
             e.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Error al cargar reporte: " + e.getMessage());
         } finally {
             try {
                 if (rs != null) rs.close();
@@ -59,105 +83,122 @@ public class ReportesView extends javax.swing.JFrame {
             }
         }
     }
-    private void configurarTabla() {
-    DefaultTableModel modelo = new DefaultTableModel();
 
-    modelo.addColumn("ID Venta");
-    modelo.addColumn("Fecha");
-    modelo.addColumn("Total");
-
-    tablaReportes.setModel(modelo);
-}
     private void cargarVentasPorFecha(String inicio, String fin) {
 
-    Connection conn = null;
-    PreparedStatement ps = null;
-    ResultSet rs = null;
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
 
-    try {
+        try {
+            if (!inicio.matches("\\d{4}-\\d{2}-\\d{2}") ||
+                !fin.matches("\\d{4}-\\d{2}-\\d{2}")) {
+                JOptionPane.showMessageDialog(this, "Formato inválido (YYYY-MM-DD)");
+                return;
+            }
 
-        // 🔒 VALIDAR FORMATO ANTES DE CONSULTAR
-        if (!inicio.matches("\\d{4}-\\d{2}-\\d{2}") ||
-            !fin.matches("\\d{4}-\\d{2}-\\d{2}")) {
+            conn = Conexion.conectar();
 
-            JOptionPane.showMessageDialog(this, "Formato inválido (YYYY-MM-DD)");
-            return;
+            String sql = "SELECT id, fecha, total FROM ventas WHERE fecha BETWEEN ? AND ? ORDER BY fecha DESC";
+            ps = conn.prepareStatement(sql);
+
+            ps.setString(1, inicio + " 00:00:00");
+            ps.setString(2, fin + " 23:59:59");
+
+            rs = ps.executeQuery();
+
+            DefaultTableModel modelo = new DefaultTableModel(
+                new Object[]{"ID Venta", "Fecha", "Total"}, 0
+            ) {
+                @Override
+                public boolean isCellEditable(int row, int column) {
+                    return false;
+                }
+            };
+
+            double totalGeneral = 0;
+            boolean hayDatos = false;
+
+            while (rs.next()) {
+                hayDatos = true;
+
+                int id = rs.getInt("id");
+                String fecha = rs.getString("fecha");
+                double total = rs.getDouble("total");
+
+                totalGeneral += total;
+                modelo.addRow(new Object[]{id, fecha, total});
+            }
+
+            tablaReportes.setModel(modelo);
+            lblTotal.setText("Total vendido: " + totalGeneral);
+
+            if (!hayDatos) {
+                JOptionPane.showMessageDialog(this, "No hay ventas en ese rango");
+            }
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+        } finally {
+            try {
+                if (rs != null) rs.close();
+                if (ps != null) ps.close();
+                if (conn != null) conn.close();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
         }
-
-        conn = Conexion.conectar();
-
-        String sql = "SELECT * FROM ventas WHERE fecha BETWEEN ? AND ?";
-        ps = conn.prepareStatement(sql);
-
-        ps.setString(1, inicio + " 00:00:00");
-        ps.setString(2, fin + " 23:59:59");
-
-        rs = ps.executeQuery();
-
-        DefaultTableModel modelo = new DefaultTableModel();
-        modelo.addColumn("ID Venta");
-        modelo.addColumn("Fecha");
-        modelo.addColumn("Total");
-
-        double totalGeneral = 0;
-        boolean hayDatos = false; // 🔥 CONTROL REAL
-
-        while (rs.next()) {
-
-            hayDatos = true;
-
-            int id = rs.getInt("id");
-            String fecha = rs.getString("fecha");
-            double total = rs.getDouble("total");
-
-            totalGeneral += total;
-
-            modelo.addRow(new Object[]{id, fecha, total});
-        }
-
-        tablaReportes.setModel(modelo);
-        lblTotal.setText("Total vendido: " + totalGeneral);
-
-        // 🔥 AQUÍ VA EL MENSAJE
-        if (!hayDatos) {
-            JOptionPane.showMessageDialog(this, "No hay ventas en ese rango");
-        }
-
-    } catch (Exception e) {
-        JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
     }
-}
+
     private void topProductos() {
 
-    Connection conn = null;
-    PreparedStatement ps = null;
-    ResultSet rs = null;
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
 
-    try {
-        conn = Conexion.conectar();
+        try {
+            conn = Conexion.conectar();
 
-        String sql = "SELECT p.nombre, SUM(d.cantidad) as total_vendido " +
-                     "FROM detalle_venta d " +
-                     "JOIN productos p ON d.id_producto = p.id " +
-                     "GROUP BY p.nombre " +
-                     "ORDER BY total_vendido DESC";
+            String sql =
+                "SELECT p.nombre, SUM(d.cantidad) AS total_vendido " +
+                "FROM detalle_venta d " +
+                "JOIN productos p ON d.id_producto = p.id " +
+                "GROUP BY p.nombre " +
+                "ORDER BY total_vendido DESC";
 
-        ps = conn.prepareStatement(sql);
-        rs = ps.executeQuery();
+            ps = conn.prepareStatement(sql);
+            rs = ps.executeQuery();
 
-        String mensaje = "TOP PRODUCTOS:\n\n";
+            StringBuilder mensaje = new StringBuilder("TOP PRODUCTOS:\n\n");
+            boolean hayDatos = false;
 
-        while (rs.next()) {
-            mensaje += rs.getString("nombre") + " → " +
-                       rs.getInt("total_vendido") + "\n";
+            while (rs.next()) {
+                hayDatos = true;
+                mensaje.append(rs.getString("nombre"))
+                       .append(" → ")
+                       .append(rs.getInt("total_vendido"))
+                       .append("\n");
+            }
+
+            if (!hayDatos) {
+                mensaje.append("No hay ventas registradas.");
+            }
+
+            JOptionPane.showMessageDialog(this, mensaje.toString());
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Error al consultar top productos: " + e.getMessage());
+        } finally {
+            try {
+                if (rs != null) rs.close();
+                if (ps != null) ps.close();
+                if (conn != null) conn.close();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
         }
-
-        JOptionPane.showMessageDialog(this, mensaje);
-
-    } catch (Exception e) {
-        e.printStackTrace();
     }
-}
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -300,15 +341,17 @@ public class ReportesView extends javax.swing.JFrame {
     }//GEN-LAST:event_txtFechaFinActionPerformed
 
     private void btnBuscarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBuscarActionPerformed
-    String inicio = txtFechaInicio.getText();
-    String fin = txtFechaFin.getText();
+     String inicio = txtFechaInicio.getText().trim();
+        String fin = txtFechaFin.getText().trim();
 
-    if (inicio.isEmpty() || fin.isEmpty()) {
-        JOptionPane.showMessageDialog(this, "Ingrese ambas fechas");
-        return;
-    }
+        if (inicio.isEmpty() || fin.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Ingrese ambas fechas");
+            return;
+        }
 
-    cargarVentasPorFecha(inicio, fin);        // TODO add your handling code here:
+        cargarVentasPorFecha(inicio, fin);
+    
+       // TODO add your handling code here:
     }//GEN-LAST:event_btnBuscarActionPerformed
 
     private void btnTopActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTopActionPerformed

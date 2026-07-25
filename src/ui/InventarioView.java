@@ -254,26 +254,26 @@ private void buscarProductos(String texto) {
 
         String sql = "SELECT * FROM productos WHERE nombre LIKE ? ORDER BY nombre ASC";
         ps = conn.prepareStatement(sql);
-
         ps.setString(1, "%" + texto + "%");
 
         rs = ps.executeQuery();
 
         DefaultTableModel modelo = new DefaultTableModel(
             new Object[]{
-                    "#",
-                    "ID",
-                    "Nombre",
-                    "Precio Compra",
-                    "Precio Venta",
-                    "Stock"
-                }, 0
+                "#",
+                "ID",
+                "Nombre",
+                "Precio Compra",
+                "Precio Venta",
+                "Stock"
+            }, 0
         ) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
         };
+
         int contador = 1;
 
         while (rs.next()) {
@@ -281,15 +281,26 @@ private void buscarProductos(String texto) {
                 contador++,
                 rs.getInt("id"),
                 rs.getString("nombre"),
+                rs.getDouble("precio_compra"),
                 rs.getDouble("precio"),
                 rs.getInt("stock")
             });
         }
+
         tablaProductos.setModel(modelo);
         mantenerConfiguracionTabla();
 
     } catch (Exception e) {
         e.printStackTrace();
+        JOptionPane.showMessageDialog(this, "Error al buscar productos: " + e.getMessage());
+    } finally {
+        try {
+            if (rs != null) rs.close();
+            if (ps != null) ps.close();
+            if (conn != null) conn.close();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 }
 private void aplicarColoresStock() {
@@ -492,7 +503,6 @@ tablaProductos.getValueAt(fila, 5).toString()
             }
         });
 
-        txtPrecio.setText("$");
         txtPrecio.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 txtPrecioActionPerformed(evt);
@@ -586,7 +596,6 @@ tablaProductos.getValueAt(fila, 5).toString()
             }
         });
 
-        txtPrecioCompra.setText("$");
         txtPrecioCompra.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 txtPrecioCompraActionPerformed(evt);

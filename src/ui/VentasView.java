@@ -22,14 +22,17 @@ import services.FallaService;
  */
 public class VentasView extends javax.swing.JFrame {
     public void cargarProductos() {
+    Connection conn = null;
+    PreparedStatement ps = null;
+    ResultSet rs = null;
+
     try {
-        Connection conn = Conexion.conectar();
-        String sql = "SELECT * FROM productos";
+        conn = Conexion.conectar();
+        String sql = "SELECT id, nombre FROM productos ORDER BY nombre ASC";
+        ps = conn.prepareStatement(sql);
+        rs = ps.executeQuery();
 
-        PreparedStatement ps = conn.prepareStatement(sql);
-        ResultSet rs = ps.executeQuery();
-
-        cbProductos.removeAllItems(); // 👈 IMPORTANTE
+        cbProductos.removeAllItems();
 
         while (rs.next()) {
             cbProductos.addItem(rs.getInt("id") + " - " + rs.getString("nombre"));
@@ -37,6 +40,15 @@ public class VentasView extends javax.swing.JFrame {
 
     } catch (Exception e) {
         e.printStackTrace();
+        JOptionPane.showMessageDialog(this, "Error al cargar productos: " + e.getMessage());
+    } finally {
+        try {
+            if (rs != null) rs.close();
+            if (ps != null) ps.close();
+            if (conn != null) conn.close();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 }
     public void configurarTabla() {
@@ -261,86 +273,85 @@ public class VentasView extends javax.swing.JFrame {
         return;
     }
 
-    int opcion = JOptionPane.showConfirmDialog(this, "Confirmar venta?", "Venta", JOptionPane.YES_NO_OPTION);
+    int opcion = JOptionPane.showConfirmDialog(
+        this,
+        "¿Confirmar venta?",
+        "Venta",
+        JOptionPane.YES_NO_OPTION
+    );
+
     if (opcion != JOptionPane.YES_OPTION) return;
 
     Connection conn = null;
+    PreparedStatement psVenta = null;
+    ResultSet rsVenta = null;
 
     try {
         conn = Conexion.conectar();
         conn.setAutoCommit(false);
 
-        // 1. Insertar venta
         String sqlVenta = "INSERT INTO ventas(fecha, total) VALUES (NOW(), ?)";
-        PreparedStatement psVenta = conn.prepareStatement(sqlVenta, Statement.RETURN_GENERATED_KEYS);
+        psVenta = conn.prepareStatement(sqlVenta, Statement.RETURN_GENERATED_KEYS);
 
         double total = obtenerTotal();
         psVenta.setDouble(1, total);
         psVenta.executeUpdate();
 
-        ResultSet rs = psVenta.getGeneratedKeys();
+        rsVenta = psVenta.getGeneratedKeys();
 
-        if (!rs.next()) {
-            throw new Exception("No se pudo obtener ID de venta");
+        if (!rsVenta.next()) {
+            throw new Exception("No se pudo obtener el ID de la venta");
         }
 
-        int idVenta = rs.getInt(1);
+        int idVenta = rsVenta.getInt(1);
 
-        // 2. Procesar productos
         for (int i = 0; i < tablaVenta.getRowCount(); i++) {
 
             int idProducto = Integer.parseInt(tablaVenta.getValueAt(i, 0).toString());
             int cantidad = Integer.parseInt(tablaVenta.getValueAt(i, 3).toString());
 
-            // validar stock
-            String checkStock = "SELECT stock FROM productos WHERE id=?";
-            PreparedStatement psCheck = conn.prepareStatement(checkStock);
+            String sqlStock = "SELECT stock FROM productos WHERE id = ?";
+            PreparedStatement psCheck = conn.prepareStatement(sqlStock);
             psCheck.setInt(1, idProducto);
-
             ResultSet rsStock = psCheck.executeQuery();
 
-            if (rsStock.next()) {
-                int stockActual = rsStock.getInt("stock");
-
-                if (cantidad > stockActual) {
-                    throw new Exception("Stock insuficiente (ID " + idProducto + ")");
-                }
+            if (!rsStock.next()) {
+                throw new Exception("El producto ID " + idProducto + " no existe");
             }
 
-            // detalle
+            int stockActual = rsStock.getInt("stock");
+
+            if (cantidad > stockActual) {
+                throw new Exception("Stock insuficiente (ID " + idProducto + ")");
+            }
+
             String sqlDetalle = "INSERT INTO detalle_venta(id_venta, id_producto, cantidad) VALUES (?, ?, ?)";
             PreparedStatement psDetalle = conn.prepareStatement(sqlDetalle);
-
             psDetalle.setInt(1, idVenta);
             psDetalle.setInt(2, idProducto);
             psDetalle.setInt(3, cantidad);
             psDetalle.executeUpdate();
 
-            // actualizar stock
-            String sqlStock = "UPDATE productos SET stock = stock - ? WHERE id=?";
-            PreparedStatement psStock = conn.prepareStatement(sqlStock);
-
-            psStock.setInt(1, cantidad);
-            psStock.setInt(2, idProducto);
-            psStock.executeUpdate();
+            String sqlActualizar = "UPDATE productos SET stock = stock - ? WHERE id = ?";
+            PreparedStatement psActualizar = conn.prepareStatement(sqlActualizar);
+            psActualizar.setInt(1, cantidad);
+            psActualizar.setInt(2, idProducto);
+            psActualizar.executeUpdate();
         }
 
         conn.commit();
 
         JOptionPane.showMessageDialog(this, "Venta realizada correctamente");
 
-        // ✅ FACTURA
         String factura = generarFactura();
         FacturaView f = new FacturaView(factura);
         f.setLocationRelativeTo(null);
         f.setVisible(true);
 
-        // limpiar
         ((DefaultTableModel) tablaVenta.getModel()).setRowCount(0);
         lblTotal.setText("Total: 0");
 
     } catch (Exception e) {
-
         try {
             if (conn != null) conn.rollback();
         } catch (Exception ex) {
@@ -348,11 +359,12 @@ public class VentasView extends javax.swing.JFrame {
         }
 
         JOptionPane.showMessageDialog(this, "Error en la venta: " + e.getMessage());
-
         FallaService.registrar("VENTA FALLIDA → " + e.getMessage());
 
     } finally {
         try {
+            if (rsVenta != null) rsVenta.close();
+            if (psVenta != null) psVenta.close();
             if (conn != null) {
                 conn.setAutoCommit(true);
                 conn.close();
@@ -366,7 +378,7 @@ public class VentasView extends javax.swing.JFrame {
     }//GEN-LAST:event_btnVenderActionPerformed
 
     private void btnAgregarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAgregarActionPerformed
-                                      
+
     if (cbProductos.getSelectedItem() == null) {
         JOptionPane.showMessageDialog(this, "Seleccione un producto");
         return;
@@ -378,9 +390,8 @@ public class VentasView extends javax.swing.JFrame {
     }
 
     int cantidad;
-
     try {
-        cantidad = Integer.parseInt(txtCantidad.getText());
+        cantidad = Integer.parseInt(txtCantidad.getText().trim());
     } catch (NumberFormatException e) {
         JOptionPane.showMessageDialog(this, "Cantidad inválida");
         return;
@@ -400,79 +411,68 @@ public class VentasView extends javax.swing.JFrame {
         int id = Integer.parseInt(item.split(" - ")[0]);
 
         conn = Conexion.conectar();
-        String sql = "SELECT * FROM productos WHERE id=?";
+        String sql = "SELECT id, nombre, precio, stock FROM productos WHERE id = ?";
         ps = conn.prepareStatement(sql);
         ps.setInt(1, id);
-
         rs = ps.executeQuery();
 
-        if (rs.next()) {
+        if (!rs.next()) {
+            JOptionPane.showMessageDialog(this, "El producto no existe");
+            return;
+        }
 
-            String nombre = rs.getString("nombre");
-            double precio = rs.getDouble("precio");
-            int stock = rs.getInt("stock");
+        String nombre = rs.getString("nombre");
+        double precio = rs.getDouble("precio");
+        int stock = rs.getInt("stock");
 
-            DefaultTableModel modelo = (DefaultTableModel) tablaVenta.getModel();
+        DefaultTableModel modelo = (DefaultTableModel) tablaVenta.getModel();
+        boolean existe = false;
 
-            boolean existe = false;
+        for (int i = 0; i < modelo.getRowCount(); i++) {
+            int idTabla = Integer.parseInt(modelo.getValueAt(i, 0).toString());
 
-            for (int i = 0; i < modelo.getRowCount(); i++) {
+            if (idTabla == id) {
+                int cantidadActual = Integer.parseInt(modelo.getValueAt(i, 3).toString());
+                int nuevaCantidad = cantidadActual + cantidad;
 
-                int idTabla = Integer.parseInt(modelo.getValueAt(i, 0).toString());
-
-                if (idTabla == id) {
-
-                    int cantidadActual = Integer.parseInt(modelo.getValueAt(i, 3).toString());
-                    int nuevaCantidad = cantidadActual + cantidad;
-
-                    // 🔒 VALIDAR STOCK ACUMULADO
-                    if (nuevaCantidad > stock) {
-                        JOptionPane.showMessageDialog(this, "Stock insuficiente");
-
-                        FallaService.registrar(
-                            "Stock insuficiente acumulado | ID: " + id +
-                            " | Intento: " + nuevaCantidad +
-                            " | Stock: " + stock
-                        );
-
-                        return;
-                    }
-
-                    modelo.setValueAt(nuevaCantidad, i, 3);
-                    modelo.setValueAt(precio * nuevaCantidad, i, 4);
-
-                    existe = true;
-                    break;
-                }
-            }
-
-            // 🔥 VALIDACIÓN CUANDO ES NUEVO (AQUÍ FALTABA)
-            if (!existe) {
-
-                if (cantidad > stock) {
+                if (nuevaCantidad > stock) {
                     JOptionPane.showMessageDialog(this, "Stock insuficiente");
-
                     FallaService.registrar(
-                        "Stock insuficiente nuevo | ID: " + id +
-                        " | Cantidad: " + cantidad +
+                        "Stock insuficiente acumulado | ID: " + id +
+                        " | Intento: " + nuevaCantidad +
                         " | Stock: " + stock
                     );
-
                     return;
                 }
 
-                modelo.addRow(new Object[]{id, nombre, precio, cantidad, precio * cantidad});
+                modelo.setValueAt(nuevaCantidad, i, 3);
+                modelo.setValueAt(precio * nuevaCantidad, i, 4);
+                existe = true;
+                break;
             }
-
-            calcularTotal();
-            txtCantidad.setText("");
         }
 
-    } catch (Exception e) {
+        if (!existe) {
+            if (cantidad > stock) {
+                JOptionPane.showMessageDialog(this, "Stock insuficiente");
+                FallaService.registrar(
+                    "Stock insuficiente nuevo | ID: " + id +
+                    " | Cantidad: " + cantidad +
+                    " | Stock: " + stock
+                );
+                return;
+            }
 
+            modelo.addRow(new Object[]{id, nombre, precio, cantidad, precio * cantidad});
+        }
+
+        calcularTotal();
+        txtCantidad.setText("");
+
+    } catch (Exception e) {
         FallaService.registrar("Error en agregar producto: " + e.getMessage());
         e.printStackTrace();
-
+        JOptionPane.showMessageDialog(this, "Error al agregar producto: " + e.getMessage());
     } finally {
         try {
             if (rs != null) rs.close();
@@ -504,10 +504,13 @@ public class VentasView extends javax.swing.JFrame {
     }//GEN-LAST:event_btnQuitarActionPerformed
 
     private void btnAtrasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAtrasActionPerformed
+   
     MenuPrincipalView menu = new MenuPrincipalView();
     menu.setLocationRelativeTo(null);
     menu.setVisible(true);
-    this.dispose();        // TODO add your handling code here:
+    this.dispose();
+    
+      // TODO add your handling code here:
     }//GEN-LAST:event_btnAtrasActionPerformed
 
     /**

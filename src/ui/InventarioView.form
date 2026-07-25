@@ -103,9 +103,6 @@
       </Events>
     </Component>
     <Component class="javax.swing.JTextField" name="txtPrecio">
-      <Properties>
-        <Property name="text" type="java.lang.String" value="$"/>
-      </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="txtPrecioActionPerformed"/>
       </Events>
@@ -225,9 +222,6 @@
       </Events>
     </Component>
     <Component class="javax.swing.JTextField" name="txtPrecioCompra">
-      <Properties>
-        <Property name="text" type="java.lang.String" value="$"/>
-      </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="txtPrecioCompraActionPerformed"/>
       </Events>

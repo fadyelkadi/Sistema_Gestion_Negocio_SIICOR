@@ -123,21 +123,30 @@ public class LoginView extends javax.swing.JFrame {
 
     private void btnIniciarSesionActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnIniciarSesionActionPerformed
                                                      
-    String usuario = txtUsuario.getText().trim();
+     String usuario = txtUsuario.getText().trim();
     String pass = new String(txtPassword.getPassword());
 
     if (usuario.isEmpty() || pass.isEmpty()) {
-        JOptionPane.showMessageDialog(this, "Por favor complete todos los campos.", "Campos vacíos", JOptionPane.WARNING_MESSAGE);
+        JOptionPane.showMessageDialog(
+            this,
+            "Por favor complete todos los campos.",
+            "Campos vacíos",
+            JOptionPane.WARNING_MESSAGE
+        );
         return;
     }
 
     String sql = "SELECT * FROM usuarios WHERE usuario = ? AND clave = ?";
 
-    
     try (Connection conn = Conexion.conectar()) {
-        
+
         if (conn == null) {
-            JOptionPane.showMessageDialog(this, "No se pudo establecer conexión con la base de datos.", "Error Crítico", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(
+                this,
+                "No se pudo establecer conexión con la base de datos.",
+                "Error Crítico",
+                JOptionPane.ERROR_MESSAGE
+            );
             return;
         }
 
@@ -147,26 +156,30 @@ public class LoginView extends javax.swing.JFrame {
 
             try (ResultSet rs = pstmt.executeQuery()) {
                 if (rs.next()) {
-                    
-                    MenuPrincipalView menuPrincipal = new MenuPrincipalView(); 
-                    
-                    
-                    
+                    MenuPrincipalView menuPrincipal = new MenuPrincipalView();
+                    menuPrincipal.setLocationRelativeTo(null);
                     menuPrincipal.setVisible(true);
-                    this.dispose(); 
-                    
+                    this.dispose();
                 } else {
-                    JOptionPane.showMessageDialog(this, "Usuario o contraseña incorrectos", "Error de Login", JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(
+                        this,
+                        "Usuario o contraseña incorrectos",
+                        "Error de Login",
+                        JOptionPane.ERROR_MESSAGE
+                    );
                 }
             }
         }
-        
+
     } catch (SQLException e) {
-        JOptionPane.showMessageDialog(this, 
+        JOptionPane.showMessageDialog(
+            this,
             "Error al consultar la base de datos: " + e.getMessage(),
-            "Error de Base de Datos", 
-            JOptionPane.ERROR_MESSAGE);
+            "Error de Base de Datos",
+            JOptionPane.ERROR_MESSAGE
+        );
     }
+
 
         
     }//GEN-LAST:event_btnIniciarSesionActionPerformed
