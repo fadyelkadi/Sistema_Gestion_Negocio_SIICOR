@@ -12,8 +12,7 @@ public class FacturaView extends JFrame {
 
         JTextArea area = new JTextArea();
         area.setText(factura);
-        area.setEditable(false);
-        area.setCaretPosition(0);
+         WindowConfig.configurarSecundaria(this);
 
         add(new JScrollPane(area));
     }

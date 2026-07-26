@@ -1,34 +1,157 @@
 package ui;
 
 import database.Conexion;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
 import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableModel;
 
 public class FallasView extends javax.swing.JFrame {
 
+    private JPanel panelPrincipal;
+    private JPanel panelCabecera;
+    private JPanel panelContenido;
+    private JPanel panelBotones;
+
+    private javax.swing.JLabel lblTitulo;
+    private javax.swing.JLabel lblSubtitulo;
+
+    private JButton btnActualizar;
+    private JButton btnAtras;
+
+    private JTable tablaFallas;
+
     public FallasView() {
         initComponents();
+        WindowConfig.configurarPrincipal(this);
         cargarFallas();
     }
 
-    public void cargarFallas() {
+    private void initComponents() {
 
-    Connection conn = null;
-    PreparedStatement ps = null;
-    ResultSet rs = null;
+        panelPrincipal = new JPanel(new BorderLayout());
+        panelCabecera = new JPanel(new BorderLayout());
+        panelContenido = new JPanel(new BorderLayout());
+        panelBotones = new JPanel();
 
-    try {
-        conn = Conexion.conectar();
+        lblTitulo = new javax.swing.JLabel("SIICOR - Fallas", SwingConstants.LEFT);
+        lblSubtitulo = new javax.swing.JLabel("Registro de incidencias y eventos del sistema", SwingConstants.LEFT);
 
-        String sql = "SELECT * FROM fallas ORDER BY fecha DESC";
-        ps = conn.prepareStatement(sql);
-        rs = ps.executeQuery();
+        btnActualizar = new JButton("Actualizar");
+        btnAtras = new JButton("Volver");
 
-         DefaultTableModel modelo = new DefaultTableModel(
-                new Object[]{"ID", "Fecha", "Descripción"}, 0
+        tablaFallas = new JTable();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+
+        panelPrincipal.setBackground(new Color(240, 242, 245));
+
+        panelCabecera.setBackground(new Color(25, 30, 36));
+        panelCabecera.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 28));
+        lblTitulo.setForeground(Color.WHITE);
+
+        lblSubtitulo.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        lblSubtitulo.setForeground(new Color(220, 220, 220));
+
+        JPanel headerTextos = new JPanel();
+        headerTextos.setOpaque(false);
+        headerTextos.setLayout(new javax.swing.BoxLayout(headerTextos, javax.swing.BoxLayout.Y_AXIS));
+        headerTextos.add(lblTitulo);
+        headerTextos.add(lblSubtitulo);
+
+        panelCabecera.add(headerTextos, BorderLayout.CENTER);
+
+        tablaFallas.setModel(new DefaultTableModel(
+            new Object[][]{},
+            new String[]{"ID", "Fecha", "Descripción", "Estado"}
+        ) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        });
+
+        tablaFallas.setRowHeight(28);
+        tablaFallas.setSelectionBackground(new Color(0, 120, 215));
+        tablaFallas.setSelectionForeground(Color.WHITE);
+        tablaFallas.setGridColor(new Color(215, 215, 215));
+        tablaFallas.setShowGrid(true);
+        tablaFallas.getTableHeader().setReorderingAllowed(false);
+        tablaFallas.getTableHeader().setResizingAllowed(false);
+
+        JScrollPane scrollTabla = new JScrollPane(tablaFallas);
+        scrollTabla.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
+
+        panelContenido.setBorder(BorderFactory.createEmptyBorder(30, 40, 30, 40));
+        panelContenido.add(scrollTabla, BorderLayout.CENTER);
+
+        panelBotones.setOpaque(false);
+        panelBotones.setBorder(BorderFactory.createEmptyBorder(18, 0, 0, 0));
+
+        configurarBoton(btnActualizar, new Color(33, 150, 243));
+        configurarBoton(btnAtras, new Color(52, 58, 64));
+
+        btnActualizar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnActualizarActionPerformed(evt);
+            }
+        });
+
+        btnAtras.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnAtrasActionPerformed(evt);
+            }
+        });
+
+        panelBotones.add(btnAtras);
+        panelBotones.add(btnActualizar);
+
+        panelContenido.add(panelBotones, BorderLayout.SOUTH);
+
+        panelPrincipal.add(panelCabecera, BorderLayout.NORTH);
+        panelPrincipal.add(panelContenido, BorderLayout.CENTER);
+
+        setContentPane(panelPrincipal);
+        pack();
+    }
+
+    private void configurarBoton(JButton boton, Color colorFondo) {
+        boton.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        boton.setForeground(Color.WHITE);
+        boton.setBackground(colorFondo);
+        boton.setFocusPainted(false);
+        boton.setBorder(BorderFactory.createEmptyBorder(12, 22, 12, 22));
+        boton.setPreferredSize(new Dimension(150, 46));
+        boton.setOpaque(true);
+    }
+
+    private void cargarFallas() {
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+
+        try {
+            conn = Conexion.conectar();
+
+            String sql = "SELECT id, fecha, descripcion, estado FROM fallas ORDER BY fecha DESC";
+            ps = conn.prepareStatement(sql);
+            rs = ps.executeQuery();
+
+            DefaultTableModel modelo = new DefaultTableModel(
+                new Object[]{"ID", "Fecha", "Descripción", "Estado"}, 0
             ) {
                 @Override
                 public boolean isCellEditable(int row, int column) {
@@ -36,11 +159,12 @@ public class FallasView extends javax.swing.JFrame {
                 }
             };
 
-        while (rs.next()) {
+            while (rs.next()) {
                 modelo.addRow(new Object[]{
                     rs.getInt("id"),
                     rs.getString("fecha"),
-                    rs.getString("descripcion")
+                    rs.getString("descripcion"),
+                    rs.getString("estado")
                 });
             }
 
@@ -60,116 +184,18 @@ public class FallasView extends javax.swing.JFrame {
         }
     }
 
-    @SuppressWarnings("unchecked")
-    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
-    private void initComponents() {
+    private void btnActualizarActionPerformed(java.awt.event.ActionEvent evt) {
+        cargarFallas();
+    }
 
-        jScrollPane1 = new javax.swing.JScrollPane();
-        jScrollPane2 = new javax.swing.JScrollPane();
-        tablaFallas = new javax.swing.JTable();
-        btnActualizar = new javax.swing.JButton();
-        btnAtras = new javax.swing.JButton();
+    private void btnAtrasActionPerformed(java.awt.event.ActionEvent evt) {
+        MenuPrincipalView menu = new MenuPrincipalView();
+        menu.setLocationRelativeTo(null);
+        menu.setVisible(true);
+        this.dispose();
+    }
 
-        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-
-        tablaFallas.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null}
-            },
-            new String [] {
-                "Title 1", "Title 2", "Title 3", "Title 4"
-            }
-        ));
-        jScrollPane2.setViewportView(tablaFallas);
-
-        jScrollPane1.setViewportView(jScrollPane2);
-
-        btnActualizar.setText("Actualizar");
-        btnActualizar.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnActualizarActionPerformed(evt);
-            }
-        });
-
-        btnAtras.setText("Volver");
-        btnAtras.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnAtrasActionPerformed(evt);
-            }
-        });
-
-        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
-        getContentPane().setLayout(layout);
-        layout.setHorizontalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                .addContainerGap(20, Short.MAX_VALUE)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(btnActualizar)
-                    .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 467, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(18, 18, 18))
-            .addGroup(layout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(btnAtras)
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-        );
-        layout.setVerticalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(btnAtras)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 30, Short.MAX_VALUE)
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 222, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addComponent(btnActualizar)
-                .addGap(29, 29, 29))
-        );
-
-        pack();
-    }// </editor-fold>//GEN-END:initComponents
-
-    private void btnActualizarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnActualizarActionPerformed
-    cargarFallas();        // TODO add your handling code here:
-    }//GEN-LAST:event_btnActualizarActionPerformed
-
-    private void btnAtrasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAtrasActionPerformed
-    MenuPrincipalView menu = new MenuPrincipalView();
-    menu.setLocationRelativeTo(null);
-    menu.setVisible(true);
-    this.dispose();        // TODO add your handling code here:
-    }//GEN-LAST:event_btnAtrasActionPerformed
-
-    /**
-     * @param args the command line arguments
-     */
     public static void main(String args[]) {
-        /* Set the Nimbus look and feel */
-        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
-        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
-         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
-         */
-        try {
-            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-                if ("Nimbus".equals(info.getName())) {
-                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
-                    break;
-                }
-            }
-        } catch (ClassNotFoundException ex) {
-            java.util.logging.Logger.getLogger(FallasView.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (InstantiationException ex) {
-            java.util.logging.Logger.getLogger(FallasView.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (IllegalAccessException ex) {
-            java.util.logging.Logger.getLogger(FallasView.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (javax.swing.UnsupportedLookAndFeelException ex) {
-            java.util.logging.Logger.getLogger(FallasView.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        }
-        //</editor-fold>
-
-        /* Create and display the form */
         java.awt.EventQueue.invokeLater(new Runnable() {
             public void run() {
                 new FallasView().setVisible(true);
@@ -177,12 +203,5 @@ public class FallasView extends javax.swing.JFrame {
         });
     }
 
-    // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JButton btnActualizar;
-    private javax.swing.JButton btnAtras;
-    private javax.swing.JScrollPane jScrollPane1;
-    private javax.swing.JScrollPane jScrollPane2;
-    private javax.swing.JTable tablaFallas;
-    // End of variables declaration//GEN-END:variables
+  
 }
-

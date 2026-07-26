@@ -1,34 +1,248 @@
 package ui;
 
 import database.Conexion;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFileChooser;
+import javax.swing.JLabel;
 import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
+import services.IndicadoresFinancierosService;
+import services.IndicadoresFinancierosService.Indicadores;
 
 public class ReportesView extends javax.swing.JFrame {
 
+    private JPanel panelPrincipal;
+    private JPanel panelCabecera;
+    private JPanel panelContenido;
+    private JPanel panelFiltros;
+    private JPanel panelResumen;
+    private JPanel panelBotones;
+
+    private JLabel lblTitulo;
+    private JLabel lblSubtitulo;
+
+    private JLabel lblVentasTitulo;
+    private JLabel lblCostosTitulo;
+    private JLabel lblUtilidadTitulo;
+    private JLabel lblMargenTitulo;
+
+    private JLabel lblVentas;
+    private JLabel lblCostos;
+    private JLabel lblUtilidad;
+    private JLabel lblMargen;
+
+    private JLabel lblFechaInicio;
+    private JLabel lblFechaFin;
+
+    private JTextField txtFechaInicio;
+    private JTextField txtFechaFin;
+
+    private JButton btnBuscar;
+    private JButton btnTop;
+    private JButton btnActualizar;
+    private JButton btnExportar;
+    private JButton btnVolver;
+
+    private JTable tablaReportes;
+
     public ReportesView() {
         initComponents();
-        configurarTabla();
-        cargarReporte();
+        WindowConfig.configurarPrincipal(this);
+        cargarReporteGeneral();
+        cargarResumenGeneral();
     }
 
-    private void configurarTabla() {
-        DefaultTableModel modelo = new DefaultTableModel(
-            new Object[]{"Fecha", "Cantidad Ventas", "Total"}, 0
+    @SuppressWarnings("unchecked")
+    private void initComponents() {
+
+        panelPrincipal = new JPanel(new BorderLayout());
+        panelCabecera = new JPanel(new BorderLayout());
+        panelContenido = new JPanel(new BorderLayout());
+        panelFiltros = new JPanel();
+        panelResumen = new JPanel();
+        panelBotones = new JPanel();
+
+        lblTitulo = new JLabel("SIICOR - Reportes", SwingConstants.LEFT);
+        lblSubtitulo = new JLabel("Ventas, rentabilidad y productos más vendidos", SwingConstants.LEFT);
+
+        lblVentasTitulo = new JLabel("VENTAS TOTALES", SwingConstants.CENTER);
+        lblCostosTitulo = new JLabel("COSTOS TOTALES", SwingConstants.CENTER);
+        lblUtilidadTitulo = new JLabel("UTILIDAD", SwingConstants.CENTER);
+        lblMargenTitulo = new JLabel("MARGEN", SwingConstants.CENTER);
+
+        lblVentas = new JLabel("0", SwingConstants.CENTER);
+        lblCostos = new JLabel("0", SwingConstants.CENTER);
+        lblUtilidad = new JLabel("0", SwingConstants.CENTER);
+        lblMargen = new JLabel("0%", SwingConstants.CENTER);
+
+        lblFechaInicio = new JLabel("Desde:");
+        lblFechaFin = new JLabel("Hasta:");
+
+        txtFechaInicio = new JTextField();
+        txtFechaFin = new JTextField();
+
+        btnBuscar = new JButton("Buscar");
+        btnTop = new JButton("Más Vendidos");
+        btnActualizar = new JButton("Actualizar");
+        btnExportar = new JButton("Exportar CSV");
+        btnVolver = new JButton("Volver");
+
+        tablaReportes = new JTable();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+
+        panelPrincipal.setBackground(new Color(240, 242, 245));
+
+        panelCabecera.setBackground(new Color(25, 30, 36));
+        panelCabecera.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 28));
+        lblTitulo.setForeground(Color.WHITE);
+
+        lblSubtitulo.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        lblSubtitulo.setForeground(new Color(220, 220, 220));
+
+        JPanel headerTextos = new JPanel();
+        headerTextos.setOpaque(false);
+        headerTextos.setLayout(new javax.swing.BoxLayout(headerTextos, javax.swing.BoxLayout.Y_AXIS));
+        headerTextos.add(lblTitulo);
+        headerTextos.add(lblSubtitulo);
+
+        panelCabecera.add(headerTextos, BorderLayout.CENTER);
+
+        panelFiltros.setOpaque(false);
+        panelFiltros.setBorder(BorderFactory.createEmptyBorder(20, 40, 10, 40));
+
+        lblFechaInicio.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        lblFechaFin.setFont(new Font("Segoe UI", Font.BOLD, 13));
+
+        txtFechaInicio.setPreferredSize(new Dimension(140, 32));
+        txtFechaFin.setPreferredSize(new Dimension(140, 32));
+
+        configurarBoton(btnBuscar, new Color(33, 150, 243));
+        configurarBoton(btnTop, new Color(0, 121, 107));
+        configurarBoton(btnActualizar, new Color(46, 125, 50));
+        configurarBoton(btnExportar, new Color(123, 31, 162));
+        configurarBoton(btnVolver, new Color(52, 58, 64));
+
+        btnBuscar.addActionListener(evt -> btnBuscarActionPerformed());
+        btnTop.addActionListener(evt -> btnTopActionPerformed());
+        btnActualizar.addActionListener(evt -> btnActualizarActionPerformed());
+        btnExportar.addActionListener(evt -> btnExportarActionPerformed());
+        btnVolver.addActionListener(evt -> btnVolverActionPerformed());
+
+        panelFiltros.add(lblFechaInicio);
+        panelFiltros.add(txtFechaInicio);
+        panelFiltros.add(javax.swing.Box.createHorizontalStrut(16));
+        panelFiltros.add(lblFechaFin);
+        panelFiltros.add(txtFechaFin);
+        panelFiltros.add(javax.swing.Box.createHorizontalStrut(16));
+        panelFiltros.add(btnBuscar);
+        panelFiltros.add(btnTop);
+        panelFiltros.add(btnActualizar);
+        panelFiltros.add(btnExportar);
+        panelFiltros.add(btnVolver);
+
+        panelResumen.setOpaque(false);
+        panelResumen.setLayout(new java.awt.GridLayout(2, 2, 18, 18));
+        panelResumen.setBorder(BorderFactory.createEmptyBorder(10, 40, 20, 40));
+
+        configurarTarjeta(lblVentasTitulo, lblVentas);
+        configurarTarjeta(lblCostosTitulo, lblCostos);
+        configurarTarjeta(lblUtilidadTitulo, lblUtilidad);
+        configurarTarjeta(lblMargenTitulo, lblMargen);
+
+        panelResumen.add(crearTarjeta(lblVentasTitulo, lblVentas));
+        panelResumen.add(crearTarjeta(lblCostosTitulo, lblCostos));
+        panelResumen.add(crearTarjeta(lblUtilidadTitulo, lblUtilidad));
+        panelResumen.add(crearTarjeta(lblMargenTitulo, lblMargen));
+
+        tablaReportes.setModel(new DefaultTableModel(
+            new Object[][]{},
+            new String[]{"Fecha", "Cantidad Ventas", "Total Vendido"}
         ) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
-        };
-        tablaReportes.setModel(modelo);
+        });
+
+        tablaReportes.setRowHeight(28);
+        tablaReportes.setSelectionBackground(new Color(0, 120, 215));
+        tablaReportes.setSelectionForeground(Color.WHITE);
+        tablaReportes.setGridColor(new Color(215, 215, 215));
+        tablaReportes.setShowGrid(true);
+        tablaReportes.getTableHeader().setReorderingAllowed(false);
+        tablaReportes.getTableHeader().setResizingAllowed(false);
+
+        JScrollPane scrollTabla = new JScrollPane(tablaReportes);
+        scrollTabla.setBorder(BorderFactory.createEmptyBorder(0, 40, 30, 40));
+
+        panelContenido.add(panelFiltros, BorderLayout.NORTH);
+        panelContenido.add(panelResumen, BorderLayout.CENTER);
+        panelContenido.add(scrollTabla, BorderLayout.SOUTH);
+
+        panelPrincipal.add(panelCabecera, BorderLayout.NORTH);
+        panelPrincipal.add(panelContenido, BorderLayout.CENTER);
+
+        setContentPane(panelPrincipal);
+        pack();
     }
 
-    public void cargarReporte() {
+    private void configurarBoton(JButton boton, Color colorFondo) {
+        boton.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        boton.setForeground(Color.WHITE);
+        boton.setBackground(colorFondo);
+        boton.setFocusPainted(false);
+        boton.setBorder(BorderFactory.createEmptyBorder(12, 18, 12, 18));
+        boton.setOpaque(true);
+    }
 
+    private void configurarTarjeta(JLabel titulo, JLabel valor) {
+        titulo.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        titulo.setForeground(new Color(90, 90, 90));
+
+        valor.setFont(new Font("Segoe UI", Font.BOLD, 30));
+        valor.setForeground(new Color(25, 25, 25));
+    }
+
+    private JPanel crearTarjeta(JLabel titulo, JLabel valor) {
+        JPanel tarjeta = new JPanel();
+        tarjeta.setBackground(Color.WHITE);
+        tarjeta.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(225, 225, 225)),
+            BorderFactory.createEmptyBorder(22, 18, 22, 18)
+        ));
+        tarjeta.setLayout(new javax.swing.BoxLayout(tarjeta, javax.swing.BoxLayout.Y_AXIS));
+
+        titulo.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
+        valor.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
+
+        tarjeta.add(titulo);
+        tarjeta.add(javax.swing.Box.createVerticalStrut(10));
+        tarjeta.add(valor);
+
+        return tarjeta;
+    }
+
+    private void cargarReporteGeneral() {
         Connection conn = null;
         PreparedStatement ps = null;
         ResultSet rs = null;
@@ -46,7 +260,7 @@ public class ReportesView extends javax.swing.JFrame {
             rs = ps.executeQuery();
 
             DefaultTableModel modelo = new DefaultTableModel(
-                new Object[]{"Fecha", "Cantidad Ventas", "Total"}, 0
+                new Object[]{"Fecha", "Cantidad Ventas", "Total Vendido"}, 0
             ) {
                 @Override
                 public boolean isCellEditable(int row, int column) {
@@ -54,25 +268,19 @@ public class ReportesView extends javax.swing.JFrame {
                 }
             };
 
-            double totalGeneral = 0;
-
             while (rs.next()) {
-                double totalDia = rs.getDouble("total");
-                totalGeneral += totalDia;
-
                 modelo.addRow(new Object[]{
                     rs.getString("fecha"),
                     rs.getInt("cantidad"),
-                    totalDia
+                    rs.getDouble("total")
                 });
             }
 
             tablaReportes.setModel(modelo);
-            lblTotal.setText("Total vendido: " + totalGeneral);
 
         } catch (Exception e) {
             e.printStackTrace();
-            JOptionPane.showMessageDialog(this, "Error al cargar reporte: " + e.getMessage());
+            JOptionPane.showMessageDialog(this, "Error al cargar reporte general: " + e.getMessage());
         } finally {
             try {
                 if (rs != null) rs.close();
@@ -85,30 +293,32 @@ public class ReportesView extends javax.swing.JFrame {
     }
 
     private void cargarVentasPorFecha(String inicio, String fin) {
-
         Connection conn = null;
         PreparedStatement ps = null;
         ResultSet rs = null;
 
         try {
-            if (!inicio.matches("\\d{4}-\\d{2}-\\d{2}") ||
-                !fin.matches("\\d{4}-\\d{2}-\\d{2}")) {
+            if (!inicio.matches("\\d{4}-\\d{2}-\\d{2}") || !fin.matches("\\d{4}-\\d{2}-\\d{2}")) {
                 JOptionPane.showMessageDialog(this, "Formato inválido (YYYY-MM-DD)");
                 return;
             }
 
             conn = Conexion.conectar();
 
-            String sql = "SELECT id, fecha, total FROM ventas WHERE fecha BETWEEN ? AND ? ORDER BY fecha DESC";
-            ps = conn.prepareStatement(sql);
+            String sql =
+                "SELECT id, fecha, total " +
+                "FROM ventas " +
+                "WHERE fecha BETWEEN ? AND ? " +
+                "ORDER BY fecha DESC";
 
+            ps = conn.prepareStatement(sql);
             ps.setString(1, inicio + " 00:00:00");
             ps.setString(2, fin + " 23:59:59");
 
             rs = ps.executeQuery();
 
             DefaultTableModel modelo = new DefaultTableModel(
-                new Object[]{"ID Venta", "Fecha", "Total"}, 0
+                new Object[]{"ID Venta", "Fecha", "Total Vendido"}, 0
             ) {
                 @Override
                 public boolean isCellEditable(int row, int column) {
@@ -116,29 +326,18 @@ public class ReportesView extends javax.swing.JFrame {
                 }
             };
 
-            double totalGeneral = 0;
-            boolean hayDatos = false;
-
             while (rs.next()) {
-                hayDatos = true;
-
-                int id = rs.getInt("id");
-                String fecha = rs.getString("fecha");
-                double total = rs.getDouble("total");
-
-                totalGeneral += total;
-                modelo.addRow(new Object[]{id, fecha, total});
+                modelo.addRow(new Object[]{
+                    rs.getInt("id"),
+                    rs.getString("fecha"),
+                    rs.getDouble("total")
+                });
             }
 
             tablaReportes.setModel(modelo);
-            lblTotal.setText("Total vendido: " + totalGeneral);
-
-            if (!hayDatos) {
-                JOptionPane.showMessageDialog(this, "No hay ventas en ese rango");
-            }
 
         } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+            JOptionPane.showMessageDialog(this, "Error al filtrar ventas: " + e.getMessage());
         } finally {
             try {
                 if (rs != null) rs.close();
@@ -150,8 +349,37 @@ public class ReportesView extends javax.swing.JFrame {
         }
     }
 
-    private void topProductos() {
+    private void cargarResumenGeneral() {
+        try {
+            IndicadoresFinancierosService service = new IndicadoresFinancierosService();
+            Indicadores ind = service.calcularIndicadoresTotales();
 
+            lblVentas.setText(String.format("%.2f", ind.totalVendido));
+            lblCostos.setText(String.format("%.2f", ind.totalCosto));
+            lblUtilidad.setText(String.format("%.2f", ind.utilidad));
+            lblMargen.setText(String.format("%.2f%%", ind.margen));
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error al cargar resumen: " + e.getMessage());
+        }
+    }
+
+    private void cargarResumenPorFecha(String inicio, String fin) {
+        try {
+            IndicadoresFinancierosService service = new IndicadoresFinancierosService();
+            Indicadores ind = service.calcularIndicadoresPorFecha(inicio, fin);
+
+            lblVentas.setText(String.format("%.2f", ind.totalVendido));
+            lblCostos.setText(String.format("%.2f", ind.totalCosto));
+            lblUtilidad.setText(String.format("%.2f", ind.utilidad));
+            lblMargen.setText(String.format("%.2f%%", ind.margen));
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error al cargar resumen por fecha: " + e.getMessage());
+        }
+    }
+
+    private void topProductos() {
         Connection conn = null;
         PreparedStatement ps = null;
         ResultSet rs = null;
@@ -160,23 +388,29 @@ public class ReportesView extends javax.swing.JFrame {
             conn = Conexion.conectar();
 
             String sql =
-                "SELECT p.nombre, SUM(d.cantidad) AS total_vendido " +
+                "SELECT p.nombre, " +
+                "SUM(d.cantidad) AS unidades_vendidas, " +
+                "SUM(d.cantidad * d.precio_venta_unitario) AS total_vendido, " +
+                "SUM(d.cantidad * d.precio_compra_unitario) AS total_costo, " +
+                "SUM(d.cantidad * (d.precio_venta_unitario - d.precio_compra_unitario)) AS utilidad " +
                 "FROM detalle_venta d " +
-                "JOIN productos p ON d.id_producto = p.id " +
-                "GROUP BY p.nombre " +
-                "ORDER BY total_vendido DESC";
+                "JOIN productos p ON p.id = d.id_producto " +
+                "GROUP BY p.id, p.nombre " +
+                "ORDER BY utilidad DESC";
 
             ps = conn.prepareStatement(sql);
             rs = ps.executeQuery();
 
-            StringBuilder mensaje = new StringBuilder("TOP PRODUCTOS:\n\n");
+            StringBuilder mensaje = new StringBuilder("TOP PRODUCTOS POR UTILIDAD:\n\n");
             boolean hayDatos = false;
 
             while (rs.next()) {
                 hayDatos = true;
                 mensaje.append(rs.getString("nombre"))
-                       .append(" → ")
-                       .append(rs.getInt("total_vendido"))
+                       .append(" | Unidades: ")
+                       .append(rs.getInt("unidades_vendidas"))
+                       .append(" | Utilidad: ")
+                       .append(String.format("%.2f", rs.getDouble("utilidad")))
                        .append("\n");
             }
 
@@ -200,148 +434,8 @@ public class ReportesView extends javax.swing.JFrame {
         }
     }
 
-    /**
-     * This method is called from within the constructor to initialize the form.
-     * WARNING: Do NOT modify this code. The content of this method is always
-     * regenerated by the Form Editor.
-     */
-    @SuppressWarnings("unchecked")
-    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
-    private void initComponents() {
-
-        jTextField1 = new javax.swing.JTextField();
-        btnAtras = new javax.swing.JButton();
-        txtFechaInicio = new javax.swing.JTextField();
-        txtFechaFin = new javax.swing.JTextField();
-        jLabel1 = new javax.swing.JLabel();
-        jLabel2 = new javax.swing.JLabel();
-        btnBuscar = new javax.swing.JButton();
-        lblTotal = new javax.swing.JLabel();
-        btnTop = new javax.swing.JButton();
-        jScrollPane1 = new javax.swing.JScrollPane();
-        tablaReportes = new javax.swing.JTable();
-
-        jTextField1.setText("jTextField1");
-
-        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-
-        btnAtras.setText("Volver");
-        btnAtras.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnAtrasActionPerformed(evt);
-            }
-        });
-
-        txtFechaFin.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                txtFechaFinActionPerformed(evt);
-            }
-        });
-
-        jLabel1.setText("Desde:");
-
-        jLabel2.setText("Hasta:");
-
-        btnBuscar.setText("Buscar");
-        btnBuscar.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnBuscarActionPerformed(evt);
-            }
-        });
-
-        lblTotal.setText("TOTAL");
-
-        btnTop.setText("Más Vendidos");
-        btnTop.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnTopActionPerformed(evt);
-            }
-        });
-
-        tablaReportes.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null}
-            },
-            new String [] {
-                "Title 1", "Title 2", "Title 3", "Title 4"
-            }
-        ));
-        jScrollPane1.setViewportView(tablaReportes);
-
-        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
-        getContentPane().setLayout(layout);
-        layout.setHorizontalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(layout.createSequentialGroup()
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(layout.createSequentialGroup()
-                        .addContainerGap()
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(layout.createSequentialGroup()
-                                .addComponent(btnAtras)
-                                .addGap(64, 64, 64)
-                                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
-                                    .addGroup(layout.createSequentialGroup()
-                                        .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 53, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                                        .addComponent(txtFechaInicio, javax.swing.GroupLayout.PREFERRED_SIZE, 140, javax.swing.GroupLayout.PREFERRED_SIZE))
-                                    .addGroup(layout.createSequentialGroup()
-                                        .addComponent(jLabel2)
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                            .addGroup(layout.createSequentialGroup()
-                                                .addComponent(btnBuscar)
-                                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                                                .addComponent(btnTop))
-                                            .addComponent(txtFechaFin, javax.swing.GroupLayout.PREFERRED_SIZE, 140, javax.swing.GroupLayout.PREFERRED_SIZE)))))
-                            .addComponent(lblTotal)))
-                    .addGroup(layout.createSequentialGroup()
-                        .addGap(77, 77, 77)
-                        .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 537, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addContainerGap(125, Short.MAX_VALUE))
-        );
-        layout.setVerticalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(btnAtras)
-                    .addComponent(txtFechaInicio, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jLabel1))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(txtFechaFin, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jLabel2))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(btnBuscar)
-                    .addComponent(btnTop))
-                .addGap(35, 35, 35)
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 339, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 35, Short.MAX_VALUE)
-                .addComponent(lblTotal)
-                .addGap(22, 22, 22))
-        );
-
-        pack();
-    }// </editor-fold>//GEN-END:initComponents
-
-    private void btnAtrasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAtrasActionPerformed
-    MenuPrincipalView menu = new MenuPrincipalView();
-    menu.setLocationRelativeTo(null);
-    menu.setVisible(true);
-    this.dispose();        // TODO add your handling code here:
-    }//GEN-LAST:event_btnAtrasActionPerformed
-
-    private void txtFechaFinActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtFechaFinActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_txtFechaFinActionPerformed
-
-    private void btnBuscarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBuscarActionPerformed
-     String inicio = txtFechaInicio.getText().trim();
+    private void btnBuscarActionPerformed() {
+        String inicio = txtFechaInicio.getText().trim();
         String fin = txtFechaFin.getText().trim();
 
         if (inicio.isEmpty() || fin.isEmpty()) {
@@ -350,62 +444,71 @@ public class ReportesView extends javax.swing.JFrame {
         }
 
         cargarVentasPorFecha(inicio, fin);
-    
-       // TODO add your handling code here:
-    }//GEN-LAST:event_btnBuscarActionPerformed
+        cargarResumenPorFecha(inicio, fin);
+    }
 
-    private void btnTopActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTopActionPerformed
-    
-    topProductos();
-    // TODO add your handling code here:
-    }//GEN-LAST:event_btnTopActionPerformed
+    private void btnTopActionPerformed() {
+        topProductos();
+    }
 
-    /**
-     * @param args the command line arguments
-     */
-    public static void main(String args[]) {
-        /* Set the Nimbus look and feel */
-        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
-        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
-         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
-         */
-        try {
-            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-                if ("Nimbus".equals(info.getName())) {
-                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
-                    break;
-                }
-            }
-        } catch (ClassNotFoundException ex) {
-            java.util.logging.Logger.getLogger(ReportesView.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (InstantiationException ex) {
-            java.util.logging.Logger.getLogger(ReportesView.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (IllegalAccessException ex) {
-            java.util.logging.Logger.getLogger(ReportesView.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (javax.swing.UnsupportedLookAndFeelException ex) {
-            java.util.logging.Logger.getLogger(ReportesView.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
+    private void btnActualizarActionPerformed() {
+        txtFechaInicio.setText("");
+        txtFechaFin.setText("");
+        cargarReporteGeneral();
+        cargarResumenGeneral();
+    }
+
+    private void btnExportarActionPerformed() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Guardar reporte CSV");
+
+        int seleccion = chooser.showSaveDialog(this);
+        if (seleccion != JFileChooser.APPROVE_OPTION) {
+            return;
         }
-        //</editor-fold>
 
-        /* Create and display the form */
+        File archivo = chooser.getSelectedFile();
+        if (!archivo.getName().toLowerCase().endsWith(".csv")) {
+            archivo = new File(archivo.getAbsolutePath() + ".csv");
+        }
+
+        try (FileWriter fw = new FileWriter(archivo)) {
+            DefaultTableModel modelo = (DefaultTableModel) tablaReportes.getModel();
+
+            for (int c = 0; c < modelo.getColumnCount(); c++) {
+                fw.append(modelo.getColumnName(c));
+                if (c < modelo.getColumnCount() - 1) fw.append(",");
+            }
+            fw.append("\n");
+
+            for (int r = 0; r < modelo.getRowCount(); r++) {
+                for (int c = 0; c < modelo.getColumnCount(); c++) {
+                    Object valor = modelo.getValueAt(r, c);
+                    fw.append(valor == null ? "" : valor.toString().replace(",", " "));
+                    if (c < modelo.getColumnCount() - 1) fw.append(",");
+                }
+                fw.append("\n");
+            }
+
+            JOptionPane.showMessageDialog(this, "Reporte exportado correctamente");
+
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(this, "Error al exportar: " + e.getMessage());
+        }
+    }
+
+    private void btnVolverActionPerformed() {
+        MenuPrincipalView menu = new MenuPrincipalView();
+        menu.setLocationRelativeTo(null);
+        menu.setVisible(true);
+        this.dispose();
+    }
+
+    public static void main(String args[]) {
         java.awt.EventQueue.invokeLater(new Runnable() {
             public void run() {
                 new ReportesView().setVisible(true);
             }
         });
     }
-
-    // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JButton btnAtras;
-    private javax.swing.JButton btnBuscar;
-    private javax.swing.JButton btnTop;
-    private javax.swing.JLabel jLabel1;
-    private javax.swing.JLabel jLabel2;
-    private javax.swing.JScrollPane jScrollPane1;
-    private javax.swing.JTextField jTextField1;
-    private javax.swing.JLabel lblTotal;
-    private javax.swing.JTable tablaReportes;
-    private javax.swing.JTextField txtFechaFin;
-    private javax.swing.JTextField txtFechaInicio;
-    // End of variables declaration//GEN-END:variables
 }
