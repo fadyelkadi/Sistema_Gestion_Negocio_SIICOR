@@ -1,5 +1,6 @@
 package ui;
 
+import java.awt.Cursor;
 import database.Conexion;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -25,6 +26,9 @@ import javax.swing.JSplitPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import ui.CustomUIComponents.RoundedPanel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -34,17 +38,19 @@ import services.ProductoService;
 
 public class InventarioView extends JFrame {
 
+    private final Color COLOR_BG = new Color(235, 235, 235);
+    private final Color COLOR_SIDEBAR = Color.WHITE;
+    private final Color COLOR_PRIMARY_DARK = new Color(13, 71, 43); 
+    private final Color COLOR_TEXT_MUTED = new Color(150, 150, 150);
+    private final Color COLOR_TEXT_DARK = new Color(50, 50, 50);
+
     private JPopupMenu popup;
     private JList<String> listaSugerencias;
     private int indiceSeleccion = 0;
 
-    private JPanel panelPrincipal;
-    private JPanel panelCabecera;
-    private JPanel panelContenido;
-    private JPanel panelIzquierdo;
-    private JPanel panelDerecho;
-    private JPanel panelAcciones;
-    private JSplitPane splitPane;
+    private JPanel sidebarPanel;
+    private JPanel mainContentPanel;
+    private JPanel topHeaderPanel;
 
     private JTextField txtBuscar;
     private JTextField txtNombre;
@@ -55,19 +61,9 @@ public class InventarioView extends JFrame {
     private JButton btnGuardar;
     private JButton btnActualizar;
     private JButton btnEliminar;
-    private JButton btnEntrada;
-    private JButton btnSalida;
-    private JButton btnVolver;
 
     private JTable tablaProductos;
     private JScrollPane scrollTabla;
-
-    private JLabel lblTitulo;
-    private JLabel lblSubtitulo;
-    private JLabel lblNombre;
-    private JLabel lblPrecioCompra;
-    private JLabel lblPrecioVenta;
-    private JLabel lblStock;
 
     public InventarioView() {
         initComponents();
@@ -81,154 +77,216 @@ public class InventarioView extends JFrame {
         setTitle("SIICOR - Inventario");
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setMinimumSize(new Dimension(1250, 760));
-        setExtendedState(JFrame.MAXIMIZED_BOTH);
         setLocationRelativeTo(null);
+    }
+
+    private void navigate(JFrame view) {
+        view.setLocationRelativeTo(null);
+        view.setVisible(true);
+        this.dispose();
+    }
+
+    private void logout() {
+        int resp = JOptionPane.showConfirmDialog(this, "¿Seguro que desea cerrar sesión?", "Cerrar Sesión", JOptionPane.YES_NO_OPTION);
+        if (resp == JOptionPane.YES_OPTION) {
+            this.dispose();
+            LoginView login = new LoginView();
+            login.setLocationRelativeTo(null);
+            login.setVisible(true);
+        }
+    }
+
+    private JButton createSidebarButton(String text, IconDrawer.IconType iconType, boolean active, java.awt.event.ActionListener action) {
+        JButton btn = new JButton(text);
+        btn.setIcon(IconDrawer.getIcon(iconType, 18, 18, active ? Color.WHITE : COLOR_TEXT_DARK));
+        btn.setFont(new Font("Segoe UI", active ? Font.BOLD : Font.PLAIN, 14));
+        btn.setForeground(active ? Color.WHITE : COLOR_TEXT_DARK);
+        btn.setBackground(active ? COLOR_PRIMARY_DARK : COLOR_SIDEBAR);
+        btn.setFocusPainted(false);
+        btn.setBorderPainted(false);
+        btn.setContentAreaFilled(active);
+        btn.setOpaque(active);
+        btn.setHorizontalAlignment(SwingConstants.LEFT);
+        btn.setBorder(BorderFactory.createEmptyBorder(12, 15, 12, 15));
+        btn.setMaximumSize(new Dimension(200, 45));
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        
+        if (action != null) {
+            btn.addActionListener(action);
+        }
+        
+        btn.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                if(!active) {
+                    btn.setBackground(new Color(245, 245, 245));
+                    btn.setContentAreaFilled(true);
+                    btn.setOpaque(true);
+                }
+            }
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                if(!active) {
+                    btn.setContentAreaFilled(false);
+                    btn.setOpaque(false);
+                }
+            }
+        });
+
+        return btn;
     }
 
     @SuppressWarnings("unchecked")
     private void initComponents() {
+        setLayout(new BorderLayout());
+        setBackground(COLOR_BG);
 
-        panelPrincipal = new JPanel(new BorderLayout(0, 0));
-        panelCabecera = new JPanel(new BorderLayout(20, 0));
-        panelContenido = new JPanel(new BorderLayout(0, 0));
-        panelIzquierdo = new JPanel();
-        panelDerecho = new JPanel(new BorderLayout());
-        panelAcciones = new JPanel(new GridLayout(3, 2, 12, 12));
-        splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT);
+        // --- SIDEBAR ---
+        sidebarPanel = new JPanel();
+        sidebarPanel.setLayout(new BoxLayout(sidebarPanel, BoxLayout.Y_AXIS));
+        sidebarPanel.setBackground(COLOR_SIDEBAR);
+        sidebarPanel.setPreferredSize(new Dimension(220, getHeight()));
+        sidebarPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
-        txtBuscar = new JTextField();
-        txtNombre = new JTextField();
-        txtPrecioCompra = new JTextField();
-        txtPrecio = new JTextField();
-        txtStock = new JTextField();
+        JLabel lblBrand = new JLabel("SIICOR");
+        lblBrand.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        lblBrand.setForeground(COLOR_PRIMARY_DARK);
+        lblBrand.setAlignmentX(JLabel.LEFT_ALIGNMENT);
+        
+        sidebarPanel.add(lblBrand);
+        sidebarPanel.add(Box.createRigidArea(new Dimension(0, 30)));
+        
+        JLabel lblMenu = new JLabel("MENU");
+        lblMenu.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblMenu.setForeground(COLOR_TEXT_MUTED);
+        lblMenu.setAlignmentX(JLabel.LEFT_ALIGNMENT);
+        sidebarPanel.add(lblMenu);
+        sidebarPanel.add(Box.createRigidArea(new Dimension(0, 10)));
 
-        btnGuardar = new JButton("Guardar");
-        btnActualizar = new JButton("Actualizar");
-        btnEliminar = new JButton("Eliminar");
-        btnEntrada = new JButton("Entrada");
-        btnSalida = new JButton("Salida");
-        btnVolver = new JButton("Volver");
+        sidebarPanel.add(createSidebarButton("Dashboard", IconDrawer.IconType.DASHBOARD, false, e -> navigate(new MenuPrincipalView())));
+        sidebarPanel.add(createSidebarButton("Inventario", IconDrawer.IconType.INVENTARIO, true, null));
+        sidebarPanel.add(createSidebarButton("Ventas", IconDrawer.IconType.VENTAS, false, e -> navigate(new VentasView())));
+        
+        String rol = util.Session.getRolLogueado();
+        
+        if ("ADMINISTRADOR".equalsIgnoreCase(rol)) {
+            sidebarPanel.add(createSidebarButton("Usuarios", IconDrawer.IconType.USUARIOS, false, e -> navigate(new UsuariosView())));
+        }
+        
+        sidebarPanel.add(Box.createRigidArea(new Dimension(0, 20)));
+        JLabel lblTools = new JLabel("HERRAMIENTAS");
+        lblTools.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblTools.setForeground(COLOR_TEXT_MUTED);
+        lblTools.setAlignmentX(JLabel.LEFT_ALIGNMENT);
+        sidebarPanel.add(lblTools);
+        sidebarPanel.add(Box.createRigidArea(new Dimension(0, 10)));
 
-        tablaProductos = new JTable();
-        scrollTabla = new JScrollPane(tablaProductos);
+        if (!"OPERADOR".equalsIgnoreCase(rol)) {
+            sidebarPanel.add(createSidebarButton("Reportes", IconDrawer.IconType.REPORTES, false, e -> navigate(new ReportesView())));
+        }
+        sidebarPanel.add(createSidebarButton("Fallas", IconDrawer.IconType.FALLAS, false, e -> navigate(new FallasView())));
 
-        lblTitulo = new JLabel("SIICOR - Inventario");
-        lblSubtitulo = new JLabel("Gestión de productos, movimientos y control de stock");
+        int alertasCount = 0;
+        try {
+            services.AlertaReordenService alertaService = new services.AlertaReordenService();
+            alertasCount = alertaService.obtenerCantidadAlertasPendientes();
+        } catch (Exception e) {}
+        String alertasText = alertasCount > 0 ? "Alertas (" + alertasCount + ")" : "Alertas";
 
-        lblNombre = new JLabel("NOMBRE PRODUCTO");
-        lblPrecioCompra = new JLabel("PRECIO COMPRA");
-        lblPrecioVenta = new JLabel("PRECIO VENTA");
-        lblStock = new JLabel("STOCK");
+        if (!"OPERADOR".equalsIgnoreCase(rol)) {
+            sidebarPanel.add(createSidebarButton(alertasText, IconDrawer.IconType.ALERTAS, false, e -> navigate(new AlertasView())));
+            sidebarPanel.add(createSidebarButton("Auditoría", IconDrawer.IconType.AUDITORIA, false, e -> navigate(new AuditoriaView())));
+        }
 
-        setContentPane(panelPrincipal);
+        sidebarPanel.add(Box.createVerticalGlue());
+        sidebarPanel.add(createSidebarButton("Cerrar Sesión", IconDrawer.IconType.LOGOUT, false, e -> logout()));
 
-        panelPrincipal.setBackground(new Color(240, 242, 245));
+        add(sidebarPanel, BorderLayout.WEST);
 
-        panelCabecera.setBackground(new Color(25, 30, 36));
-        panelCabecera.setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
+        // --- MAIN CONTENT ---
+        mainContentPanel = new JPanel();
+        mainContentPanel.setLayout(new BorderLayout(20, 20));
+        mainContentPanel.setBackground(COLOR_BG);
+        mainContentPanel.setBorder(BorderFactory.createEmptyBorder(20, 30, 20, 30));
 
-        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 26));
-        lblTitulo.setForeground(Color.WHITE);
+        // HEADER
+        topHeaderPanel = new JPanel(new BorderLayout());
+        topHeaderPanel.setOpaque(false);
+        
+        JPanel titlePanel = new JPanel();
+        titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
+        titlePanel.setOpaque(false);
+        JLabel lblTitle = new JLabel("Inventario");
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 28));
+        lblTitle.setForeground(COLOR_TEXT_DARK);
+        
+        java.time.format.DateTimeFormatter dtf = java.time.format.DateTimeFormatter.ofPattern("EEEE, MMMM dd, yyyy");
+        String fechaHoy = java.time.LocalDate.now().format(dtf);
+        JLabel lblDate = new JLabel(fechaHoy.substring(0, 1).toUpperCase() + fechaHoy.substring(1));
+        lblDate.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        lblDate.setForeground(COLOR_TEXT_MUTED);
+        titlePanel.add(lblTitle);
+        titlePanel.add(lblDate);
 
-        lblSubtitulo.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        lblSubtitulo.setForeground(new Color(220, 220, 220));
+        JPanel userPanel = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT));
+        userPanel.setOpaque(false);
+        String usrName = util.Session.getUsuarioLogueado();
+        JLabel lblUser = new JLabel(usrName.substring(0, 1).toUpperCase() + usrName.substring(1).toLowerCase(), IconDrawer.getIcon(IconDrawer.IconType.USUARIOS, 16, 16, COLOR_TEXT_DARK), SwingConstants.RIGHT);
+        lblUser.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        lblUser.setForeground(COLOR_TEXT_DARK);
+        userPanel.add(lblUser);
 
-        JPanel tituloPanel = new JPanel();
-        tituloPanel.setOpaque(false);
-        tituloPanel.setLayout(new javax.swing.BoxLayout(tituloPanel, javax.swing.BoxLayout.Y_AXIS));
-        tituloPanel.add(lblTitulo);
-        tituloPanel.add(lblSubtitulo);
+        topHeaderPanel.add(titlePanel, BorderLayout.WEST);
+        topHeaderPanel.add(userPanel, BorderLayout.EAST);
 
-        txtBuscar.setPreferredSize(new Dimension(360, 34));
-        txtBuscar.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        // CONTENIDO PRINCIPAL (Formulario arriba, tabla abajo, botones en footer)
+        JPanel centerWrapper = new JPanel(new BorderLayout(0, 20));
+        centerWrapper.setOpaque(false);
+
+        // 1. Form Card
+        RoundedPanel formCard = new RoundedPanel(20, Color.WHITE);
+        formCard.setLayout(new java.awt.GridBagLayout());
+        formCard.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        
+        java.awt.GridBagConstraints g = new java.awt.GridBagConstraints();
+        g.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        g.insets = new java.awt.Insets(10, 10, 10, 10);
+        g.weightx = 1.0;
+
+        // Fila 1
+        txtNombre = createStyledTextField();
+        g.gridx = 0; g.gridy = 0; formCard.add(createFieldWrapper("NOMBRE PRODUCTO", txtNombre), g);
+        
+        txtPrecioCompra = createStyledTextField();
+        g.gridx = 1; g.gridy = 0; formCard.add(createFieldWrapper("PRECIO COMPRA", txtPrecioCompra), g);
+        
+        // Fila 2
+        txtPrecio = createStyledTextField();
+        g.gridx = 0; g.gridy = 1; formCard.add(createFieldWrapper("PRECIO VENTA", txtPrecio), g);
+        
+        txtStock = createStyledTextField();
+        g.gridx = 1; g.gridy = 1; formCard.add(createFieldWrapper("STOCK", txtStock), g);
+
+        // Fila 3: Buscador alineado a la derecha
+        txtBuscar = createStyledTextField();
         txtBuscar.setToolTipText("Buscar producto...");
         txtBuscar.addActionListener(evt -> txtBuscarActionPerformed());
         txtBuscar.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                txtBuscarKeyPressed(evt);
-            }
-
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                txtBuscarKeyReleased(evt);
-            }
+            public void keyPressed(java.awt.event.KeyEvent evt) { txtBuscarKeyPressed(evt); }
+            public void keyReleased(java.awt.event.KeyEvent evt) { txtBuscarKeyReleased(evt); }
         });
+        JPanel searchWrapper = createFieldWrapper("BUSCAR / FILTRAR", txtBuscar);
+        g.gridx = 0; g.gridy = 2; g.gridwidth = 2; g.fill = java.awt.GridBagConstraints.NONE; g.anchor = java.awt.GridBagConstraints.EAST;
+        searchWrapper.setPreferredSize(new Dimension(300, 60));
+        formCard.add(searchWrapper, g);
 
-        btnVolver.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        btnVolver.setBackground(new Color(52, 58, 64));
-        btnVolver.setForeground(Color.WHITE);
-        btnVolver.setFocusPainted(false);
-        btnVolver.setBorder(BorderFactory.createEmptyBorder(10, 18, 10, 18));
-        btnVolver.addActionListener(evt -> btnVolverActionPerformed());
+        centerWrapper.add(formCard, BorderLayout.NORTH);
 
-        JPanel searchPanel = new JPanel(new BorderLayout(0, 0));
-        searchPanel.setOpaque(false);
-        searchPanel.add(txtBuscar, BorderLayout.CENTER);
-
-        panelCabecera.add(btnVolver, BorderLayout.WEST);
-        panelCabecera.add(tituloPanel, BorderLayout.CENTER);
-        panelCabecera.add(searchPanel, BorderLayout.EAST);
-
-        panelIzquierdo.setBackground(new Color(240, 242, 245));
-        panelIzquierdo.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
-        panelIzquierdo.setLayout(new javax.swing.BoxLayout(panelIzquierdo, javax.swing.BoxLayout.Y_AXIS));
-
-        lblNombre.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        lblPrecioCompra.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        lblPrecioVenta.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        lblStock.setFont(new Font("Segoe UI", Font.BOLD, 13));
-
-        txtNombre.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-        txtPrecioCompra.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-        txtPrecio.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-        txtStock.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-
-        panelIzquierdo.add(lblNombre);
-        panelIzquierdo.add(space(6));
-        panelIzquierdo.add(txtNombre);
-        panelIzquierdo.add(space(14));
-
-        panelIzquierdo.add(lblPrecioCompra);
-        panelIzquierdo.add(space(6));
-        panelIzquierdo.add(txtPrecioCompra);
-        panelIzquierdo.add(space(14));
-
-        panelIzquierdo.add(lblPrecioVenta);
-        panelIzquierdo.add(space(6));
-        panelIzquierdo.add(txtPrecio);
-        panelIzquierdo.add(space(14));
-
-        panelIzquierdo.add(lblStock);
-        panelIzquierdo.add(space(6));
-        panelIzquierdo.add(txtStock);
-        panelIzquierdo.add(space(22));
-
-        panelAcciones.setOpaque(false);
-
-        configurarBoton(btnGuardar, new Color(33, 150, 243));
-        configurarBoton(btnActualizar, new Color(46, 125, 50));
-        configurarBoton(btnEliminar, new Color(198, 40, 40));
-        configurarBoton(btnEntrada, new Color(0, 121, 107));
-        configurarBoton(btnSalida, new Color(123, 31, 162));
-
-        btnGuardar.addActionListener(evt -> btnGuardarActionPerformed());
-        btnActualizar.addActionListener(evt -> btnActualizarActionPerformed());
-        btnEliminar.addActionListener(evt -> btnEliminarActionPerformed());
-        btnEntrada.addActionListener(evt -> btnEntradaActionPerformed());
-        btnSalida.addActionListener(evt -> btnSalidaActionPerformed());
-
-        panelAcciones.add(btnGuardar);
-        panelAcciones.add(btnEntrada);
-        panelAcciones.add(btnActualizar);
-        panelAcciones.add(btnSalida);
-        panelAcciones.add(btnEliminar);
-        panelAcciones.add(new JLabel(""));
-
-        panelIzquierdo.add(panelAcciones);
-
-        panelDerecho.setBackground(new Color(240, 242, 245));
-        panelDerecho.setBorder(BorderFactory.createEmptyBorder(20, 0, 20, 20));
-
-        tablaProductos.setModel(new DefaultTableModel(
+        // 2. Table Card
+        RoundedPanel tableCard = new RoundedPanel(20, Color.WHITE);
+        tableCard.setLayout(new BorderLayout());
+        tableCard.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        
+        tablaProductos = new JTable();
+        tablaProductos.setModel(new javax.swing.table.DefaultTableModel(
                 new Object[][]{},
                 new String[]{"#", "ID", "Nombre", "Precio Compra", "Precio Venta", "Stock"}
         ) {
@@ -246,30 +304,89 @@ public class InventarioView extends JFrame {
                 return false;
             }
         });
+        scrollTabla = new JScrollPane(tablaProductos);
+        scrollTabla.setBorder(BorderFactory.createEmptyBorder());
+        scrollTabla.getViewport().setBackground(Color.WHITE);
+        tableCard.add(scrollTabla, BorderLayout.CENTER);
 
-        scrollTabla.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
-        panelDerecho.add(scrollTabla, BorderLayout.CENTER);
+        centerWrapper.add(tableCard, BorderLayout.CENTER);
 
-        splitPane.setLeftComponent(panelIzquierdo);
-        splitPane.setRightComponent(panelDerecho);
-        splitPane.setResizeWeight(0.30);
-        splitPane.setDividerLocation(380);
-        splitPane.setBorder(null);
+        // 3. Botones Card (Footer)
+        JPanel footerButtons = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 15, 0));
+        footerButtons.setOpaque(false);
 
-        panelContenido.add(splitPane, BorderLayout.CENTER);
+        btnGuardar = new JButton("Guardar");
+        btnActualizar = new JButton("Actualizar");
+        btnEliminar = new JButton("Eliminar");
 
-        panelPrincipal.add(panelCabecera, BorderLayout.NORTH);
-        panelPrincipal.add(panelContenido, BorderLayout.CENTER);
+        configurarBoton(btnGuardar, COLOR_PRIMARY_DARK);
+        configurarBoton(btnActualizar, COLOR_PRIMARY_DARK);
+        configurarBoton(btnEliminar, COLOR_PRIMARY_DARK);
+
+        btnEliminar.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                btnEliminar.setBackground(new Color(198, 40, 40));
+            }
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                btnEliminar.setBackground(COLOR_PRIMARY_DARK);
+            }
+        });
+
+        btnGuardar.addActionListener(evt -> btnGuardarActionPerformed());
+        btnActualizar.addActionListener(evt -> btnActualizarActionPerformed());
+        btnEliminar.addActionListener(evt -> btnEliminarActionPerformed());
+
+        footerButtons.add(btnGuardar);
+        footerButtons.add(btnActualizar);
+        footerButtons.add(btnEliminar);
+
+        if ("OPERADOR".equalsIgnoreCase(util.Session.getRolLogueado())) {
+            btnGuardar.setVisible(false);
+            btnActualizar.setVisible(false);
+            btnEliminar.setVisible(false);
+            txtNombre.setEditable(false);
+            txtPrecioCompra.setEditable(false);
+            txtPrecio.setEditable(false);
+            txtStock.setEditable(false);
+        }
+
+        centerWrapper.add(footerButtons, BorderLayout.SOUTH);
+
+        mainContentPanel.add(topHeaderPanel, BorderLayout.NORTH);
+        mainContentPanel.add(centerWrapper, BorderLayout.CENTER);
+
+        add(mainContentPanel, BorderLayout.CENTER);
+    }
+
+    private JPanel createFieldWrapper(String labelText, JTextField field) {
+        JPanel p = new JPanel(new BorderLayout(0, 5));
+        p.setOpaque(false);
+        JLabel lbl = new JLabel(labelText);
+        lbl.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lbl.setForeground(COLOR_TEXT_DARK);
+        p.add(lbl, BorderLayout.NORTH);
+        p.add(field, BorderLayout.CENTER);
+        return p;
+    }
+
+    private JTextField createStyledTextField() {
+        JTextField tf = new JTextField();
+        tf.setFont(new Font("Segoe UI", Font.PLAIN, 15));
+        tf.setPreferredSize(new Dimension(0, 38));
+        tf.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(200, 200, 200), 1, true),
+            BorderFactory.createEmptyBorder(5, 10, 5, 10)
+        ));
+        return tf;
     }
 
     private void configurarBoton(JButton boton, Color colorFondo) {
-        boton.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        boton.setFont(new Font("Segoe UI", Font.BOLD, 14));
         boton.setForeground(Color.WHITE);
         boton.setBackground(colorFondo);
         boton.setFocusPainted(false);
-        boton.setBorder(BorderFactory.createEmptyBorder(14, 18, 14, 18));
-        boton.setPreferredSize(new Dimension(150, 50));
-        boton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 52));
+        boton.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
+        boton.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         boton.setOpaque(true);
     }
 
@@ -617,7 +734,7 @@ public class InventarioView extends JFrame {
                     fechaVencimiento,
                     cantidad,
                     costoUnitario,
-                    "sistema",
+                    util.Session.getUsuarioLogueado(),
                     observacion
             );
 
@@ -642,7 +759,7 @@ public class InventarioView extends JFrame {
             int cantidad = Integer.parseInt(cantidadTexto.trim());
 
             LoteService service = new LoteService();
-            service.registrarSalidaManualPEPS(idProducto, cantidad, "sistema", observacion);
+            service.registrarSalidaManualPEPS(idProducto, cantidad, util.Session.getUsuarioLogueado(), observacion);
 
             JOptionPane.showMessageDialog(this, "Salida registrada correctamente");
             cargarProductos();
@@ -734,21 +851,6 @@ public class InventarioView extends JFrame {
         txtStock.setText("");
         cargarProductos();
         configurarTabla();
-    }
-
-    private void btnEntradaActionPerformed() {
-        registrarEntradaInventario();
-    }
-
-    private void btnSalidaActionPerformed() {
-        registrarSalidaInventario();
-    }
-
-    private void btnVolverActionPerformed() {
-        MenuPrincipalView menu = new MenuPrincipalView();
-        menu.setLocationRelativeTo(null);
-        menu.setVisible(true);
-        this.dispose();
     }
 
     private void txtBuscarActionPerformed() {

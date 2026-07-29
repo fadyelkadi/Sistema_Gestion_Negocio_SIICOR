@@ -124,4 +124,33 @@ public class AlertaReordenService {
             ps.executeUpdate();
         }
     }
+
+    public int obtenerCantidadAlertasPendientes() {
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        int count = 0;
+        try {
+            conn = Conexion.conectar();
+            if (conn != null) {
+                String sql = "SELECT COUNT(*) FROM alertas_reorden WHERE estado = 'PENDIENTE'";
+                ps = conn.prepareStatement(sql);
+                rs = ps.executeQuery();
+                if (rs.next()) {
+                    count = rs.getInt(1);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if (rs != null) rs.close();
+                if (ps != null) ps.close();
+                if (conn != null) conn.close();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+        return count;
+    }
 }

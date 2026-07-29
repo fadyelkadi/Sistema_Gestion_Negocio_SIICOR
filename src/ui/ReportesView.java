@@ -3,17 +3,26 @@ package ui;
 import database.Conexion;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridLayout;
+import java.awt.event.ActionListener;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
+import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -25,31 +34,24 @@ import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
 import services.IndicadoresFinancierosService;
 import services.IndicadoresFinancierosService.Indicadores;
+import ui.CustomUIComponents.RoundedPanel;
 
-public class ReportesView extends javax.swing.JFrame {
+public class ReportesView extends JFrame {
 
-    private JPanel panelPrincipal;
-    private JPanel panelCabecera;
-    private JPanel panelContenido;
-    private JPanel panelFiltros;
-    private JPanel panelResumen;
-    private JPanel panelBotones;
+    private final Color COLOR_BG = new Color(235, 235, 235);
+    private final Color COLOR_SIDEBAR = Color.WHITE;
+    private final Color COLOR_PRIMARY_DARK = new Color(13, 71, 43); 
+    private final Color COLOR_TEXT_MUTED = new Color(150, 150, 150);
+    private final Color COLOR_TEXT_DARK = new Color(50, 50, 50);
 
-    private JLabel lblTitulo;
-    private JLabel lblSubtitulo;
-
-    private JLabel lblVentasTitulo;
-    private JLabel lblCostosTitulo;
-    private JLabel lblUtilidadTitulo;
-    private JLabel lblMargenTitulo;
+    private JPanel sidebarPanel;
+    private JPanel mainContentPanel;
+    private JPanel topHeaderPanel;
 
     private JLabel lblVentas;
     private JLabel lblCostos;
     private JLabel lblUtilidad;
     private JLabel lblMargen;
-
-    private JLabel lblFechaInicio;
-    private JLabel lblFechaFin;
 
     private JTextField txtFechaInicio;
     private JTextField txtFechaFin;
@@ -58,122 +60,218 @@ public class ReportesView extends javax.swing.JFrame {
     private JButton btnTop;
     private JButton btnActualizar;
     private JButton btnExportar;
-    private JButton btnVolver;
 
     private JTable tablaReportes;
 
     public ReportesView() {
         initComponents();
-        WindowConfig.configurarPrincipal(this);
+        WindowConfig.configurarSecundaria(this);
+        setSize(1200, 800);
+        setLocationRelativeTo(null);
         cargarReporteGeneral();
         cargarResumenGeneral();
     }
 
-    @SuppressWarnings("unchecked")
     private void initComponents() {
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLayout(new BorderLayout());
+        setBackground(COLOR_BG);
 
-        panelPrincipal = new JPanel(new BorderLayout());
-        panelCabecera = new JPanel(new BorderLayout());
-        panelContenido = new JPanel(new BorderLayout());
-        panelFiltros = new JPanel();
-        panelResumen = new JPanel();
-        panelBotones = new JPanel();
+        // --- SIDEBAR ---
+        sidebarPanel = new JPanel();
+        sidebarPanel.setLayout(new BoxLayout(sidebarPanel, BoxLayout.Y_AXIS));
+        sidebarPanel.setBackground(COLOR_SIDEBAR);
+        sidebarPanel.setPreferredSize(new Dimension(220, getHeight()));
+        sidebarPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
-        lblTitulo = new JLabel("SIICOR - Reportes", SwingConstants.LEFT);
-        lblSubtitulo = new JLabel("Ventas, rentabilidad y productos más vendidos", SwingConstants.LEFT);
+        JLabel lblBrand = new JLabel("SIICOR");
+        lblBrand.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        lblBrand.setForeground(COLOR_PRIMARY_DARK);
+        lblBrand.setAlignmentX(JLabel.LEFT_ALIGNMENT);
+        
+        sidebarPanel.add(lblBrand);
+        sidebarPanel.add(Box.createRigidArea(new Dimension(0, 30)));
+        
+        JLabel lblMenu = new JLabel("MENU");
+        lblMenu.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblMenu.setForeground(COLOR_TEXT_MUTED);
+        lblMenu.setAlignmentX(JLabel.LEFT_ALIGNMENT);
+        sidebarPanel.add(lblMenu);
+        sidebarPanel.add(Box.createRigidArea(new Dimension(0, 10)));
 
-        lblVentasTitulo = new JLabel("VENTAS TOTALES", SwingConstants.CENTER);
-        lblCostosTitulo = new JLabel("COSTOS TOTALES", SwingConstants.CENTER);
-        lblUtilidadTitulo = new JLabel("UTILIDAD", SwingConstants.CENTER);
-        lblMargenTitulo = new JLabel("MARGEN", SwingConstants.CENTER);
+        sidebarPanel.add(createSidebarButton("Dashboard", IconDrawer.IconType.DASHBOARD, false, e -> navigate(new MenuPrincipalView())));
+        sidebarPanel.add(createSidebarButton("Inventario", IconDrawer.IconType.INVENTARIO, false, e -> navigate(new InventarioView())));
+        sidebarPanel.add(createSidebarButton("Ventas", IconDrawer.IconType.VENTAS, false, e -> navigate(new VentasView())));
+        
+        String rol = util.Session.getRolLogueado();
+        
+        if ("ADMINISTRADOR".equalsIgnoreCase(rol)) {
+            sidebarPanel.add(createSidebarButton("Usuarios", IconDrawer.IconType.USUARIOS, false, e -> navigate(new UsuariosView())));
+        }
+        
+        sidebarPanel.add(Box.createRigidArea(new Dimension(0, 20)));
+        JLabel lblTools = new JLabel("HERRAMIENTAS");
+        lblTools.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblTools.setForeground(COLOR_TEXT_MUTED);
+        lblTools.setAlignmentX(JLabel.LEFT_ALIGNMENT);
+        sidebarPanel.add(lblTools);
+        sidebarPanel.add(Box.createRigidArea(new Dimension(0, 10)));
 
-        lblVentas = new JLabel("0", SwingConstants.CENTER);
-        lblCostos = new JLabel("0", SwingConstants.CENTER);
-        lblUtilidad = new JLabel("0", SwingConstants.CENTER);
-        lblMargen = new JLabel("0%", SwingConstants.CENTER);
+        if (!"OPERADOR".equalsIgnoreCase(rol)) {
+            sidebarPanel.add(createSidebarButton("Reportes", IconDrawer.IconType.REPORTES, true, null));
+        }
+        sidebarPanel.add(createSidebarButton("Fallas", IconDrawer.IconType.FALLAS, false, e -> navigate(new FallasView())));
 
-        lblFechaInicio = new JLabel("Desde:");
-        lblFechaFin = new JLabel("Hasta:");
+        int alertasCount = 0;
+        try {
+            services.AlertaReordenService alertaService = new services.AlertaReordenService();
+            alertasCount = alertaService.obtenerCantidadAlertasPendientes();
+        } catch (Exception e) {}
+        String alertasText = alertasCount > 0 ? "Alertas (" + alertasCount + ")" : "Alertas";
+
+        if (!"OPERADOR".equalsIgnoreCase(rol)) {
+            sidebarPanel.add(createSidebarButton(alertasText, IconDrawer.IconType.ALERTAS, false, e -> navigate(new AlertasView())));
+            sidebarPanel.add(createSidebarButton("Auditoría", IconDrawer.IconType.AUDITORIA, false, e -> navigate(new AuditoriaView())));
+        }
+
+
+        sidebarPanel.add(Box.createVerticalGlue());
+        sidebarPanel.add(createSidebarButton("Cerrar Sesión", IconDrawer.IconType.LOGOUT, false, e -> logout()));
+
+        // --- MAIN CONTENT ---
+        mainContentPanel = new JPanel();
+        mainContentPanel.setLayout(new BorderLayout(20, 20));
+        mainContentPanel.setBackground(COLOR_BG);
+        mainContentPanel.setBorder(BorderFactory.createEmptyBorder(20, 30, 20, 30));
+
+        // HEADER
+        topHeaderPanel = new JPanel(new BorderLayout());
+        topHeaderPanel.setOpaque(false);
+        
+        JPanel titlePanel = new JPanel();
+        titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
+        titlePanel.setOpaque(false);
+        JLabel lblTitle = new JLabel("Reportes");
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 28));
+        lblTitle.setForeground(COLOR_TEXT_DARK);
+        
+        JLabel lblDate = new JLabel("Ventas, rentabilidad y productos más vendidos");
+        lblDate.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        lblDate.setForeground(COLOR_TEXT_MUTED);
+        titlePanel.add(lblTitle);
+        titlePanel.add(lblDate);
+
+        JPanel userPanel = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT));
+        userPanel.setOpaque(false);
+        String usrName = util.Session.getUsuarioLogueado();
+        JLabel lblUser = new JLabel(usrName.substring(0, 1).toUpperCase() + usrName.substring(1).toLowerCase(), IconDrawer.getIcon(IconDrawer.IconType.USUARIOS, 16, 16, COLOR_TEXT_DARK), SwingConstants.RIGHT);
+        lblUser.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        lblUser.setForeground(COLOR_TEXT_DARK);
+        userPanel.add(lblUser);
+
+        topHeaderPanel.add(titlePanel, BorderLayout.WEST);
+        topHeaderPanel.add(userPanel, BorderLayout.EAST);
+
+        // BODY CONTENT
+        JPanel dashboardBody = new JPanel(new BorderLayout(0, 20));
+        dashboardBody.setOpaque(false);
+
+        // FILTERS AND CARDS (NORTH)
+        JPanel topContentPanel = new JPanel(new BorderLayout(0, 20));
+        topContentPanel.setOpaque(false);
+
+        // FILTERS PANEL
+        RoundedPanel panelFiltros = new RoundedPanel(20, Color.WHITE);
+        panelFiltros.setLayout(new FlowLayout(FlowLayout.LEFT, 15, 15));
+        panelFiltros.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
+
+        JLabel lblFechaInicio = new JLabel("Desde:");
+        lblFechaInicio.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        lblFechaInicio.setForeground(COLOR_TEXT_DARK);
+        
+        JLabel lblFechaFin = new JLabel("Hasta:");
+        lblFechaFin.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        lblFechaFin.setForeground(COLOR_TEXT_DARK);
 
         txtFechaInicio = new JTextField();
+        txtFechaInicio.setPreferredSize(new Dimension(140, 32));
+        txtFechaInicio.setEditable(false);
+        txtFechaInicio.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        txtFechaInicio.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                ui.CustomUIComponents.DatePicker dp = new ui.CustomUIComponents.DatePicker(ReportesView.this);
+                String d = dp.setPickedDate();
+                if (d != null && !d.isEmpty()) txtFechaInicio.setText(d);
+            }
+        });
+
         txtFechaFin = new JTextField();
+        txtFechaFin.setPreferredSize(new Dimension(140, 32));
+        txtFechaFin.setEditable(false);
+        txtFechaFin.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        txtFechaFin.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                ui.CustomUIComponents.DatePicker dp = new ui.CustomUIComponents.DatePicker(ReportesView.this);
+                String d = dp.setPickedDate();
+                if (d != null && !d.isEmpty()) txtFechaFin.setText(d);
+            }
+        });
 
         btnBuscar = new JButton("Buscar");
         btnTop = new JButton("Más Vendidos");
         btnActualizar = new JButton("Actualizar");
         btnExportar = new JButton("Exportar CSV");
-        btnVolver = new JButton("Volver");
 
-        tablaReportes = new JTable();
-
-        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-
-        panelPrincipal.setBackground(new Color(240, 242, 245));
-
-        panelCabecera.setBackground(new Color(25, 30, 36));
-        panelCabecera.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
-
-        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 28));
-        lblTitulo.setForeground(Color.WHITE);
-
-        lblSubtitulo.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        lblSubtitulo.setForeground(new Color(220, 220, 220));
-
-        JPanel headerTextos = new JPanel();
-        headerTextos.setOpaque(false);
-        headerTextos.setLayout(new javax.swing.BoxLayout(headerTextos, javax.swing.BoxLayout.Y_AXIS));
-        headerTextos.add(lblTitulo);
-        headerTextos.add(lblSubtitulo);
-
-        panelCabecera.add(headerTextos, BorderLayout.CENTER);
-
-        panelFiltros.setOpaque(false);
-        panelFiltros.setBorder(BorderFactory.createEmptyBorder(20, 40, 10, 40));
-
-        lblFechaInicio.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        lblFechaFin.setFont(new Font("Segoe UI", Font.BOLD, 13));
-
-        txtFechaInicio.setPreferredSize(new Dimension(140, 32));
-        txtFechaFin.setPreferredSize(new Dimension(140, 32));
-
-        configurarBoton(btnBuscar, new Color(33, 150, 243));
-        configurarBoton(btnTop, new Color(0, 121, 107));
-        configurarBoton(btnActualizar, new Color(46, 125, 50));
-        configurarBoton(btnExportar, new Color(123, 31, 162));
-        configurarBoton(btnVolver, new Color(52, 58, 64));
+        configurarBoton(btnBuscar, COLOR_PRIMARY_DARK);
+        configurarBoton(btnTop, COLOR_PRIMARY_DARK);
+        configurarBoton(btnActualizar, COLOR_PRIMARY_DARK);
+        configurarBoton(btnExportar, COLOR_PRIMARY_DARK);
 
         btnBuscar.addActionListener(evt -> btnBuscarActionPerformed());
         btnTop.addActionListener(evt -> btnTopActionPerformed());
         btnActualizar.addActionListener(evt -> btnActualizarActionPerformed());
         btnExportar.addActionListener(evt -> btnExportarActionPerformed());
-        btnVolver.addActionListener(evt -> btnVolverActionPerformed());
 
         panelFiltros.add(lblFechaInicio);
         panelFiltros.add(txtFechaInicio);
-        panelFiltros.add(javax.swing.Box.createHorizontalStrut(16));
         panelFiltros.add(lblFechaFin);
         panelFiltros.add(txtFechaFin);
-        panelFiltros.add(javax.swing.Box.createHorizontalStrut(16));
         panelFiltros.add(btnBuscar);
         panelFiltros.add(btnTop);
         panelFiltros.add(btnActualizar);
         panelFiltros.add(btnExportar);
-        panelFiltros.add(btnVolver);
 
-        panelResumen.setOpaque(false);
-        panelResumen.setLayout(new java.awt.GridLayout(2, 2, 18, 18));
-        panelResumen.setBorder(BorderFactory.createEmptyBorder(10, 40, 20, 40));
+        // METRICS CARDS PANEL
+        JPanel cardsPanel = new JPanel(new GridLayout(1, 4, 20, 0));
+        cardsPanel.setOpaque(false);
+        cardsPanel.setPreferredSize(new Dimension(0, 120));
 
-        configurarTarjeta(lblVentasTitulo, lblVentas);
-        configurarTarjeta(lblCostosTitulo, lblCostos);
-        configurarTarjeta(lblUtilidadTitulo, lblUtilidad);
-        configurarTarjeta(lblMargenTitulo, lblMargen);
+        lblVentas = new JLabel("0.00");
+        lblCostos = new JLabel("0.00");
+        lblUtilidad = new JLabel("0.00");
+        lblMargen = new JLabel("0.00%");
 
-        panelResumen.add(crearTarjeta(lblVentasTitulo, lblVentas));
-        panelResumen.add(crearTarjeta(lblCostosTitulo, lblCostos));
-        panelResumen.add(crearTarjeta(lblUtilidadTitulo, lblUtilidad));
-        panelResumen.add(crearTarjeta(lblMargenTitulo, lblMargen));
+        cardsPanel.add(createMetricCard("Ventas Totales", lblVentas, COLOR_PRIMARY_DARK, Color.WHITE, true, IconDrawer.IconType.MONEY));
+        cardsPanel.add(createMetricCard("Costos Totales", lblCostos, Color.WHITE, COLOR_TEXT_DARK, false, IconDrawer.IconType.BOX));
+        cardsPanel.add(createMetricCard("Utilidad", lblUtilidad, Color.WHITE, COLOR_TEXT_DARK, false, IconDrawer.IconType.MONEY));
+        cardsPanel.add(createMetricCard("Margen", lblMargen, Color.WHITE, COLOR_TEXT_DARK, false, IconDrawer.IconType.INDICADORES));
 
+        topContentPanel.add(panelFiltros, BorderLayout.NORTH);
+        topContentPanel.add(cardsPanel, BorderLayout.CENTER);
+
+        // TABLE PANEL (CENTER)
+        RoundedPanel tableContainer = new RoundedPanel(20, Color.WHITE);
+        tableContainer.setLayout(new BorderLayout(10, 10));
+        tableContainer.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+        JLabel lblTableTitle = new JLabel("Historial de Ventas");
+        lblTableTitle.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        lblTableTitle.setForeground(COLOR_PRIMARY_DARK);
+        tableContainer.add(lblTableTitle, BorderLayout.NORTH);
+
+        tablaReportes = new JTable();
         tablaReportes.setModel(new DefaultTableModel(
             new Object[][]{},
             new String[]{"Fecha", "Cantidad Ventas", "Total Vendido"}
@@ -185,61 +283,113 @@ public class ReportesView extends javax.swing.JFrame {
         });
 
         tablaReportes.setRowHeight(28);
-        tablaReportes.setSelectionBackground(new Color(0, 120, 215));
-        tablaReportes.setSelectionForeground(Color.WHITE);
-        tablaReportes.setGridColor(new Color(215, 215, 215));
-        tablaReportes.setShowGrid(true);
+        tablaReportes.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        tablaReportes.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 13));
+        tablaReportes.getTableHeader().setBackground(new Color(245, 245, 245));
         tablaReportes.getTableHeader().setReorderingAllowed(false);
         tablaReportes.getTableHeader().setResizingAllowed(false);
+        tablaReportes.setSelectionBackground(new Color(235, 245, 240));
+        tablaReportes.setSelectionForeground(COLOR_TEXT_DARK);
+        tablaReportes.setGridColor(new Color(235, 235, 235));
+        tablaReportes.setShowGrid(true);
 
         JScrollPane scrollTabla = new JScrollPane(tablaReportes);
-        scrollTabla.setBorder(BorderFactory.createEmptyBorder(0, 40, 30, 40));
+        scrollTabla.setBorder(BorderFactory.createEmptyBorder());
+        scrollTabla.getViewport().setBackground(Color.WHITE);
+        tableContainer.add(scrollTabla, BorderLayout.CENTER);
 
-        panelContenido.add(panelFiltros, BorderLayout.NORTH);
-        panelContenido.add(panelResumen, BorderLayout.CENTER);
-        panelContenido.add(scrollTabla, BorderLayout.SOUTH);
+        dashboardBody.add(topContentPanel, BorderLayout.NORTH);
+        dashboardBody.add(tableContainer, BorderLayout.CENTER);
 
-        panelPrincipal.add(panelCabecera, BorderLayout.NORTH);
-        panelPrincipal.add(panelContenido, BorderLayout.CENTER);
+        mainContentPanel.add(topHeaderPanel, BorderLayout.NORTH);
+        mainContentPanel.add(dashboardBody, BorderLayout.CENTER);
 
-        setContentPane(panelPrincipal);
-        pack();
+        add(sidebarPanel, BorderLayout.WEST);
+        add(mainContentPanel, BorderLayout.CENTER);
+    }
+
+    private JButton createSidebarButton(String text, IconDrawer.IconType iconType, boolean active, ActionListener action) {
+        JButton btn = new JButton(text);
+        btn.setIcon(IconDrawer.getIcon(iconType, 18, 18, active ? Color.WHITE : COLOR_TEXT_DARK));
+        btn.setFont(new Font("Segoe UI", active ? Font.BOLD : Font.PLAIN, 14));
+        btn.setForeground(active ? Color.WHITE : COLOR_TEXT_DARK);
+        btn.setBackground(active ? COLOR_PRIMARY_DARK : COLOR_SIDEBAR);
+        btn.setFocusPainted(false);
+        btn.setBorderPainted(false);
+        btn.setContentAreaFilled(active);
+        btn.setOpaque(active);
+        btn.setHorizontalAlignment(SwingConstants.LEFT);
+        btn.setBorder(BorderFactory.createEmptyBorder(12, 15, 12, 15));
+        btn.setMaximumSize(new Dimension(200, 45));
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        
+        if (action != null) {
+            btn.addActionListener(action);
+        }
+        
+        btn.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                if(!active) {
+                    btn.setBackground(new Color(245, 245, 245));
+                    btn.setContentAreaFilled(true);
+                    btn.setOpaque(true);
+                }
+            }
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                if(!active) {
+                    btn.setContentAreaFilled(false);
+                    btn.setOpaque(false);
+                }
+            }
+        });
+
+        return btn;
     }
 
     private void configurarBoton(JButton boton, Color colorFondo) {
-        boton.setFont(new Font("Segoe UI", Font.BOLD, 15));
         boton.setForeground(Color.WHITE);
         boton.setBackground(colorFondo);
         boton.setFocusPainted(false);
-        boton.setBorder(BorderFactory.createEmptyBorder(12, 18, 12, 18));
+        boton.setBorder(BorderFactory.createEmptyBorder(8, 15, 8, 15));
         boton.setOpaque(true);
+        boton.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        boton.setCursor(new Cursor(Cursor.HAND_CURSOR));
     }
 
-    private void configurarTarjeta(JLabel titulo, JLabel valor) {
-        titulo.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        titulo.setForeground(new Color(90, 90, 90));
+    private RoundedPanel createMetricCard(String title, JLabel lblValue, Color bgColor, Color fgColor, boolean invertedBadge, IconDrawer.IconType iconType) {
+        RoundedPanel card = new RoundedPanel(20, bgColor);
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
-        valor.setFont(new Font("Segoe UI", Font.BOLD, 30));
-        valor.setForeground(new Color(25, 25, 25));
-    }
+        JPanel topRow = new JPanel(new BorderLayout());
+        topRow.setOpaque(false);
+        
+        RoundedPanel iconPanel = new RoundedPanel(10, invertedBadge ? new Color(255,255,255,50) : new Color(235,235,235));
+        iconPanel.setPreferredSize(new Dimension(40, 40));
+        iconPanel.setMaximumSize(new Dimension(40, 40));
+        iconPanel.setLayout(new BorderLayout());
+        
+        JLabel lblIcon = new JLabel();
+        lblIcon.setIcon(IconDrawer.getIcon(iconType, 20, 20, fgColor));
+        lblIcon.setHorizontalAlignment(SwingConstants.CENTER);
+        iconPanel.add(lblIcon, BorderLayout.CENTER);
+        
+        topRow.add(iconPanel, BorderLayout.WEST);
 
-    private JPanel crearTarjeta(JLabel titulo, JLabel valor) {
-        JPanel tarjeta = new JPanel();
-        tarjeta.setBackground(Color.WHITE);
-        tarjeta.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(new Color(225, 225, 225)),
-            BorderFactory.createEmptyBorder(22, 18, 22, 18)
-        ));
-        tarjeta.setLayout(new javax.swing.BoxLayout(tarjeta, javax.swing.BoxLayout.Y_AXIS));
+        JLabel lblTitle = new JLabel(title);
+        lblTitle.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        lblTitle.setForeground(fgColor == Color.WHITE ? new Color(220, 220, 220) : COLOR_TEXT_MUTED);
 
-        titulo.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
-        valor.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
+        lblValue.setFont(new Font("Segoe UI", Font.BOLD, 26));
+        lblValue.setForeground(fgColor);
 
-        tarjeta.add(titulo);
-        tarjeta.add(javax.swing.Box.createVerticalStrut(10));
-        tarjeta.add(valor);
+        card.add(topRow);
+        card.add(Box.createRigidArea(new Dimension(0, 15)));
+        card.add(lblTitle);
+        card.add(Box.createRigidArea(new Dimension(0, 5)));
+        card.add(lblValue);
 
-        return tarjeta;
+        return card;
     }
 
     private void cargarReporteGeneral() {
@@ -354,9 +504,9 @@ public class ReportesView extends javax.swing.JFrame {
             IndicadoresFinancierosService service = new IndicadoresFinancierosService();
             Indicadores ind = service.calcularIndicadoresTotales();
 
-            lblVentas.setText(String.format("%.2f", ind.totalVendido));
-            lblCostos.setText(String.format("%.2f", ind.totalCosto));
-            lblUtilidad.setText(String.format("%.2f", ind.utilidad));
+            lblVentas.setText(String.format("$%.2f", ind.totalVendido));
+            lblCostos.setText(String.format("$%.2f", ind.totalCosto));
+            lblUtilidad.setText(String.format("$%.2f", ind.utilidad));
             lblMargen.setText(String.format("%.2f%%", ind.margen));
 
         } catch (Exception e) {
@@ -369,9 +519,9 @@ public class ReportesView extends javax.swing.JFrame {
             IndicadoresFinancierosService service = new IndicadoresFinancierosService();
             Indicadores ind = service.calcularIndicadoresPorFecha(inicio, fin);
 
-            lblVentas.setText(String.format("%.2f", ind.totalVendido));
-            lblCostos.setText(String.format("%.2f", ind.totalCosto));
-            lblUtilidad.setText(String.format("%.2f", ind.utilidad));
+            lblVentas.setText(String.format("$%.2f", ind.totalVendido));
+            lblCostos.setText(String.format("$%.2f", ind.totalCosto));
+            lblUtilidad.setText(String.format("$%.2f", ind.utilidad));
             lblMargen.setText(String.format("%.2f%%", ind.margen));
 
         } catch (Exception e) {
@@ -409,7 +559,7 @@ public class ReportesView extends javax.swing.JFrame {
                 mensaje.append(rs.getString("nombre"))
                        .append(" | Unidades: ")
                        .append(rs.getInt("unidades_vendidas"))
-                       .append(" | Utilidad: ")
+                       .append(" | Utilidad: $")
                        .append(String.format("%.2f", rs.getDouble("utilidad")))
                        .append("\n");
             }
@@ -497,18 +647,18 @@ public class ReportesView extends javax.swing.JFrame {
         }
     }
 
-    private void btnVolverActionPerformed() {
-        MenuPrincipalView menu = new MenuPrincipalView();
-        menu.setLocationRelativeTo(null);
-        menu.setVisible(true);
+    private void navigate(JFrame view) {
+        view.setLocationRelativeTo(null);
+        view.setVisible(true);
+        this.dispose();
+    }
+
+    private void logout() {
+        new LoginView().setVisible(true);
         this.dispose();
     }
 
     public static void main(String args[]) {
-        java.awt.EventQueue.invokeLater(new Runnable() {
-            public void run() {
-                new ReportesView().setVisible(true);
-            }
-        });
+        SwingUtilities.invokeLater(() -> new ReportesView().setVisible(true));
     }
 }
