@@ -23,14 +23,7 @@ private static void configurar(JFrame frame, boolean maximizar) {
     frame.setMinimumSize(new Dimension(1200, 700));
     frame.pack();
     frame.setLocationRelativeTo(null);
-
-    if (maximizar) {
-        SwingUtilities.invokeLater(() ->
-            frame.setExtendedState(JFrame.MAXIMIZED_BOTH)
-        );
-    }
 }
 
 
 }
-

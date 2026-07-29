@@ -3,13 +3,18 @@ package ui;
 import database.Conexion;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -17,68 +22,198 @@ import javax.swing.JTable;
 import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableModel;
 import services.AlertaReordenService;
+import ui.CustomUIComponents.RoundedPanel;
 
-public class AlertasView extends javax.swing.JFrame {
+public class AlertasView extends JFrame {
 
-    private JPanel panelPrincipal;
-    private JPanel panelCabecera;
-    private JPanel panelContenido;
-    private JPanel panelBotones;
+    private final Color COLOR_BG = new Color(235, 235, 235);
+    private final Color COLOR_SIDEBAR = Color.WHITE;
+    private final Color COLOR_PRIMARY_DARK = new Color(13, 71, 43); 
+    private final Color COLOR_TEXT_MUTED = new Color(150, 150, 150);
+    private final Color COLOR_TEXT_DARK = new Color(50, 50, 50);
 
-    private javax.swing.JLabel lblTitulo;
-    private javax.swing.JLabel lblSubtitulo;
+    private JPanel sidebarPanel;
+    private JPanel mainContentPanel;
+    private JPanel topHeaderPanel;
 
     private JButton btnActualizar;
-    private JButton btnGenerar;
-    private JButton btnAtender;
-    private JButton btnAtras;
-
     private JTable tablaAlertas;
+    private JScrollPane scrollTabla;
 
     public AlertasView() {
         initComponents();
-        WindowConfig.configurarPrincipal(this);
+        configurarVentana();
         cargarAlertas();
     }
 
+    private void configurarVentana() {
+        setTitle("SIICOR - Alertas");
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        setMinimumSize(new Dimension(1250, 760));
+        setLocationRelativeTo(null);
+    }
+
+    private void navigate(JFrame view) {
+        view.setLocationRelativeTo(null);
+        view.setVisible(true);
+        this.dispose();
+    }
+
+    private void logout() {
+        int resp = JOptionPane.showConfirmDialog(this, "¿Seguro que desea cerrar sesión?", "Cerrar Sesión", JOptionPane.YES_NO_OPTION);
+        if (resp == JOptionPane.YES_OPTION) {
+            this.dispose();
+            LoginView login = new LoginView();
+            login.setLocationRelativeTo(null);
+            login.setVisible(true);
+        }
+    }
+
+    private JButton createSidebarButton(String text, IconDrawer.IconType iconType, boolean active, java.awt.event.ActionListener action) {
+        JButton btn = new JButton(text);
+        btn.setIcon(IconDrawer.getIcon(iconType, 18, 18, active ? Color.WHITE : COLOR_TEXT_DARK));
+        btn.setFont(new Font("Segoe UI", active ? Font.BOLD : Font.PLAIN, 14));
+        btn.setForeground(active ? Color.WHITE : COLOR_TEXT_DARK);
+        btn.setBackground(active ? COLOR_PRIMARY_DARK : COLOR_SIDEBAR);
+        btn.setFocusPainted(false);
+        btn.setBorderPainted(false);
+        btn.setContentAreaFilled(active);
+        btn.setOpaque(active);
+        btn.setHorizontalAlignment(SwingConstants.LEFT);
+        btn.setBorder(BorderFactory.createEmptyBorder(12, 15, 12, 15));
+        btn.setMaximumSize(new Dimension(200, 45));
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        
+        if (action != null) {
+            btn.addActionListener(action);
+        }
+        
+        btn.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                if(!active) {
+                    btn.setBackground(new Color(245, 245, 245));
+                    btn.setContentAreaFilled(true);
+                    btn.setOpaque(true);
+                }
+            }
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                if(!active) {
+                    btn.setContentAreaFilled(false);
+                    btn.setOpaque(false);
+                }
+            }
+        });
+
+        return btn;
+    }
+
+    @SuppressWarnings("unchecked")
     private void initComponents() {
+        setLayout(new BorderLayout());
+        setBackground(COLOR_BG);
 
-        panelPrincipal = new JPanel(new BorderLayout());
-        panelCabecera = new JPanel(new BorderLayout());
-        panelContenido = new JPanel(new BorderLayout());
-        panelBotones = new JPanel();
+        // --- SIDEBAR ---
+        sidebarPanel = new JPanel();
+        sidebarPanel.setLayout(new BoxLayout(sidebarPanel, BoxLayout.Y_AXIS));
+        sidebarPanel.setBackground(COLOR_SIDEBAR);
+        sidebarPanel.setPreferredSize(new Dimension(220, getHeight()));
+        sidebarPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
-        lblTitulo = new javax.swing.JLabel("SIICOR - Alertas", SwingConstants.LEFT);
-        lblSubtitulo = new javax.swing.JLabel("Control de stock bajo y reabastecimiento", SwingConstants.LEFT);
+        JLabel lblBrand = new JLabel("SIICOR");
+        lblBrand.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        lblBrand.setForeground(COLOR_PRIMARY_DARK);
+        lblBrand.setAlignmentX(JLabel.LEFT_ALIGNMENT);
+        
+        sidebarPanel.add(lblBrand);
+        sidebarPanel.add(Box.createRigidArea(new Dimension(0, 30)));
+        
+        JLabel lblMenu = new JLabel("MENU");
+        lblMenu.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblMenu.setForeground(COLOR_TEXT_MUTED);
+        lblMenu.setAlignmentX(JLabel.LEFT_ALIGNMENT);
+        sidebarPanel.add(lblMenu);
+        sidebarPanel.add(Box.createRigidArea(new Dimension(0, 10)));
 
-        btnActualizar = new JButton("Actualizar");
-        btnGenerar = new JButton("Generar Alertas");
-        btnAtender = new JButton("Atender");
-        btnAtras = new JButton("Volver");
+        sidebarPanel.add(createSidebarButton("Dashboard", IconDrawer.IconType.DASHBOARD, false, e -> navigate(new MenuPrincipalView())));
+        sidebarPanel.add(createSidebarButton("Inventario", IconDrawer.IconType.INVENTARIO, false, e -> navigate(new InventarioView())));
+        sidebarPanel.add(createSidebarButton("Ventas", IconDrawer.IconType.VENTAS, false, e -> navigate(new VentasView())));
+        
+        String rol = util.Session.getRolLogueado();
+        
+        if ("ADMINISTRADOR".equalsIgnoreCase(rol)) {
+            sidebarPanel.add(createSidebarButton("Usuarios", IconDrawer.IconType.USUARIOS, false, e -> navigate(new UsuariosView())));
+        }
+        
+        sidebarPanel.add(Box.createRigidArea(new Dimension(0, 20)));
+        JLabel lblTools = new JLabel("HERRAMIENTAS");
+        lblTools.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblTools.setForeground(COLOR_TEXT_MUTED);
+        lblTools.setAlignmentX(JLabel.LEFT_ALIGNMENT);
+        sidebarPanel.add(lblTools);
+        sidebarPanel.add(Box.createRigidArea(new Dimension(0, 10)));
 
-        tablaAlertas = new JTable();
+        if (!"OPERADOR".equalsIgnoreCase(rol)) {
+            sidebarPanel.add(createSidebarButton("Reportes", IconDrawer.IconType.REPORTES, false, e -> navigate(new ReportesView())));
+        }
+        sidebarPanel.add(createSidebarButton("Fallas", IconDrawer.IconType.FALLAS, false, e -> navigate(new FallasView())));
 
-        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+        int alertasCount = 0;
+        try {
+            services.AlertaReordenService alertaService = new services.AlertaReordenService();
+            alertasCount = alertaService.obtenerCantidadAlertasPendientes();
+        } catch (Exception e) {}
+        String alertasText = alertasCount > 0 ? "Alertas (" + alertasCount + ")" : "Alertas";
 
-        panelPrincipal.setBackground(new Color(240, 242, 245));
+        if (!"OPERADOR".equalsIgnoreCase(rol)) {
+            sidebarPanel.add(createSidebarButton(alertasText, IconDrawer.IconType.ALERTAS, true, null));
+            sidebarPanel.add(createSidebarButton("Auditoría", IconDrawer.IconType.AUDITORIA, false, e -> navigate(new AuditoriaView())));
+        }
 
-        panelCabecera.setBackground(new Color(25, 30, 36));
-        panelCabecera.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        sidebarPanel.add(Box.createVerticalGlue());
+        sidebarPanel.add(createSidebarButton("Cerrar Sesión", IconDrawer.IconType.LOGOUT, false, e -> logout()));
 
-        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 28));
-        lblTitulo.setForeground(Color.WHITE);
+        add(sidebarPanel, BorderLayout.WEST);
 
+        // --- MAIN CONTENT ---
+        mainContentPanel = new JPanel();
+        mainContentPanel.setLayout(new BorderLayout(20, 20));
+        mainContentPanel.setBackground(COLOR_BG);
+        mainContentPanel.setBorder(BorderFactory.createEmptyBorder(20, 30, 20, 30));
+
+        // HEADER
+        topHeaderPanel = new JPanel(new BorderLayout());
+        topHeaderPanel.setOpaque(false);
+        
+        JPanel titlePanel = new JPanel();
+        titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
+        titlePanel.setOpaque(false);
+        JLabel lblTitle = new JLabel("Alertas");
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 28));
+        lblTitle.setForeground(COLOR_TEXT_DARK);
+        
+        JLabel lblSubtitulo = new JLabel("Control de stock bajo y reabastecimiento");
         lblSubtitulo.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        lblSubtitulo.setForeground(new Color(220, 220, 220));
+        lblSubtitulo.setForeground(COLOR_TEXT_MUTED);
+        titlePanel.add(lblTitle);
+        titlePanel.add(lblSubtitulo);
 
-        JPanel headerTextos = new JPanel();
-        headerTextos.setOpaque(false);
-        headerTextos.setLayout(new javax.swing.BoxLayout(headerTextos, javax.swing.BoxLayout.Y_AXIS));
-        headerTextos.add(lblTitulo);
-        headerTextos.add(lblSubtitulo);
+        JPanel userPanel = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT));
+        userPanel.setOpaque(false);
+        String usrName = util.Session.getUsuarioLogueado();
+        JLabel lblUser = new JLabel(usrName.substring(0, 1).toUpperCase() + usrName.substring(1).toLowerCase(), IconDrawer.getIcon(IconDrawer.IconType.USUARIOS, 16, 16, COLOR_TEXT_DARK), SwingConstants.RIGHT);
+        lblUser.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        lblUser.setForeground(COLOR_TEXT_DARK);
+        userPanel.add(lblUser);
 
-        panelCabecera.add(headerTextos, BorderLayout.CENTER);
+        topHeaderPanel.add(titlePanel, BorderLayout.WEST);
+        topHeaderPanel.add(userPanel, BorderLayout.EAST);
 
+        // CONTENIDO PRINCIPAL
+        RoundedPanel tableCard = new RoundedPanel(20, Color.WHITE);
+        tableCard.setLayout(new BorderLayout());
+        tableCard.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        
+        tablaAlertas = new JTable();
         tablaAlertas.setModel(new DefaultTableModel(
             new Object[][]{},
             new String[]{"ID", "Producto", "Stock Mínimo", "Stock Actual", "Fecha", "Estado"}
@@ -97,74 +232,51 @@ public class AlertasView extends javax.swing.JFrame {
                 return false;
             }
         });
-
-        tablaAlertas.setRowHeight(28);
+        
+        tablaAlertas.setRowHeight(30);
         tablaAlertas.setSelectionBackground(new Color(0, 120, 215));
         tablaAlertas.setSelectionForeground(Color.WHITE);
         tablaAlertas.setGridColor(new Color(215, 215, 215));
         tablaAlertas.setShowGrid(true);
         tablaAlertas.getTableHeader().setReorderingAllowed(false);
         tablaAlertas.getTableHeader().setResizingAllowed(false);
+        tablaAlertas.setFillsViewportHeight(true);
 
-        JScrollPane scrollTabla = new JScrollPane(tablaAlertas);
-        scrollTabla.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
+        scrollTabla = new JScrollPane(tablaAlertas);
+        scrollTabla.setBorder(BorderFactory.createEmptyBorder());
+        scrollTabla.getViewport().setBackground(Color.WHITE);
+        tableCard.add(scrollTabla, BorderLayout.CENTER);
 
-        panelContenido.setBorder(BorderFactory.createEmptyBorder(30, 40, 30, 40));
-        panelContenido.add(scrollTabla, BorderLayout.CENTER);
+        // Botones Card (Footer)
+        JPanel footerButtons = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 15, 0));
+        footerButtons.setOpaque(false);
 
-        panelBotones.setOpaque(false);
-        panelBotones.setBorder(BorderFactory.createEmptyBorder(18, 0, 0, 0));
+        btnActualizar = new JButton("Actualizar");
 
-        configurarBoton(btnAtras, new Color(52, 58, 64));
-        configurarBoton(btnActualizar, new Color(33, 150, 243));
-        configurarBoton(btnGenerar, new Color(0, 121, 107));
-        configurarBoton(btnAtender, new Color(198, 40, 40));
+        configurarBoton(btnActualizar, COLOR_PRIMARY_DARK);
 
-        btnAtras.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnAtrasActionPerformed(evt);
-            }
-        });
+        btnActualizar.addActionListener(evt -> btnActualizarActionPerformed());
 
-        btnActualizar.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnActualizarActionPerformed(evt);
-            }
-        });
+        footerButtons.add(btnActualizar);
+        
+        JPanel centerWrapper = new JPanel(new BorderLayout(0, 20));
+        centerWrapper.setOpaque(false);
+        centerWrapper.add(tableCard, BorderLayout.CENTER);
+        centerWrapper.add(footerButtons, BorderLayout.SOUTH);
 
-        btnGenerar.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnGenerarActionPerformed(evt);
-            }
-        });
+        mainContentPanel.add(topHeaderPanel, BorderLayout.NORTH);
+        mainContentPanel.add(centerWrapper, BorderLayout.CENTER);
 
-        btnAtender.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnAtenderActionPerformed(evt);
-            }
-        });
-
-        panelBotones.add(btnAtras);
-        panelBotones.add(btnActualizar);
-        panelBotones.add(btnGenerar);
-        panelBotones.add(btnAtender);
-
-        panelContenido.add(panelBotones, BorderLayout.SOUTH);
-
-        panelPrincipal.add(panelCabecera, BorderLayout.NORTH);
-        panelPrincipal.add(panelContenido, BorderLayout.CENTER);
-
-        setContentPane(panelPrincipal);
-        pack();
+        add(mainContentPanel, BorderLayout.CENTER);
     }
 
     private void configurarBoton(JButton boton, Color colorFondo) {
-        boton.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        boton.setFont(new Font("Segoe UI", Font.BOLD, 14));
         boton.setForeground(Color.WHITE);
         boton.setBackground(colorFondo);
         boton.setFocusPainted(false);
-        boton.setBorder(BorderFactory.createEmptyBorder(12, 22, 12, 22));
-        boton.setPreferredSize(new Dimension(150, 46));
+        boton.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
+        boton.setCursor(new Cursor(Cursor.HAND_CURSOR));
         boton.setOpaque(true);
     }
 
@@ -221,54 +333,13 @@ public class AlertasView extends javax.swing.JFrame {
         }
     }
 
-    private void btnActualizarActionPerformed(java.awt.event.ActionEvent evt) {
+    private void btnActualizarActionPerformed() {
         cargarAlertas();
     }
 
-    private void btnGenerarActionPerformed(java.awt.event.ActionEvent evt) {
-        try {
-            AlertaReordenService service = new AlertaReordenService();
-            service.generarAlertasAutomaticas();
-            cargarAlertas();
-            JOptionPane.showMessageDialog(this, "Alertas generadas correctamente");
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Error al generar alertas: " + e.getMessage());
-        }
-    }
-
-    private void btnAtenderActionPerformed(java.awt.event.ActionEvent evt) {
-        int fila = tablaAlertas.getSelectedRow();
-
-        if (fila == -1) {
-            JOptionPane.showMessageDialog(this, "Seleccione una alerta");
-            return;
-        }
-
-        int idAlerta = Integer.parseInt(tablaAlertas.getValueAt(fila, 0).toString());
-
-        try {
-            AlertaReordenService service = new AlertaReordenService();
-            service.marcarComoAtendida(idAlerta);
-            cargarAlertas();
-            JOptionPane.showMessageDialog(this, "Alerta marcada como atendida");
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Error al atender alerta: " + e.getMessage());
-        }
-    }
-
-    private void btnAtrasActionPerformed(java.awt.event.ActionEvent evt) {
-        MenuPrincipalView menu = new MenuPrincipalView();
-        menu.setLocationRelativeTo(null);
-        menu.setVisible(true);
-        this.dispose();
-    }
-
     public static void main(String args[]) {
-        java.awt.EventQueue.invokeLater(new Runnable() {
-            public void run() {
-                new AlertasView().setVisible(true);
-            }
+        java.awt.EventQueue.invokeLater(() -> {
+            new AlertasView().setVisible(true);
         });
     }
-
 }

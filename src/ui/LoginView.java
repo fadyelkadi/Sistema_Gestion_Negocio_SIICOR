@@ -1,212 +1,216 @@
 package ui;
 
 import database.Conexion;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Font;
+import java.awt.*;
+import java.awt.event.ActionEvent;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JPasswordField;
-import javax.swing.JTextField;
-import javax.swing.SwingConstants;
+import javax.swing.*;
 
 public class LoginView extends JFrame {
 
-private JPanel panelPrincipal;
-private JPanel panelCabecera;
-private JPanel panelContenido;
-private JPanel panelFormulario;
-private JPanel panelBoton;
+    private JPanel panelPrincipal;
+    private JPanel panelIzquierdo;
+    private JPanel panelDerecho;
 
-private JLabel lblTitulo;
-private JLabel lblSubtitulo;
-private JLabel lblUsuario;
-private JLabel lblClave;
+    private JTextField txtUsuario;
+    private JPasswordField txtPassword;
+    private JButton btnIniciarSesion;
 
-private JTextField txtUsuario;
-private JPasswordField txtPassword;
-
-private JButton btnIniciarSesion;
-
-public LoginView() {
-    initComponents();
-    WindowConfig.configurarSecundaria(this);
-}
-
-@SuppressWarnings("unchecked")
-private void initComponents() {
-
-    panelPrincipal = new JPanel(new BorderLayout());
-    panelCabecera = new JPanel(new BorderLayout());
-    panelContenido = new JPanel(new BorderLayout());
-    panelFormulario = new JPanel();
-    panelBoton = new JPanel();
-
-    lblTitulo = new JLabel("SIICOR", SwingConstants.CENTER);
-    lblSubtitulo = new JLabel("Inicio de sesión", SwingConstants.CENTER);
-    lblUsuario = new JLabel("USUARIO");
-    lblClave = new JLabel("CONTRASEÑA");
-
-    txtUsuario = new JTextField();
-    txtPassword = new JPasswordField();
-
-    btnIniciarSesion = new JButton("Ingresar");
-
-    setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
-
-    panelPrincipal.setBackground(new Color(240, 242, 245));
-
-    panelCabecera.setBackground(new Color(25, 30, 36));
-    panelCabecera.setBorder(BorderFactory.createEmptyBorder(28, 20, 28, 20));
-
-    lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 30));
-    lblTitulo.setForeground(Color.WHITE);
-
-    lblSubtitulo.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-    lblSubtitulo.setForeground(new Color(220, 220, 220));
-
-    JPanel headerTextos = new JPanel();
-    headerTextos.setOpaque(false);
-    headerTextos.setLayout(new javax.swing.BoxLayout(headerTextos, javax.swing.BoxLayout.Y_AXIS));
-    headerTextos.add(lblTitulo);
-    headerTextos.add(lblSubtitulo);
-
-    panelCabecera.add(headerTextos, BorderLayout.CENTER);
-
-    panelContenido.setBorder(BorderFactory.createEmptyBorder(35, 40, 35, 40));
-    panelContenido.setOpaque(false);
-
-    panelFormulario.setOpaque(false);
-    panelFormulario.setLayout(new javax.swing.BoxLayout(panelFormulario, javax.swing.BoxLayout.Y_AXIS));
-
-    lblUsuario.setFont(new Font("Segoe UI", Font.BOLD, 13));
-    lblClave.setFont(new Font("Segoe UI", Font.BOLD, 13));
-
-    txtUsuario.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-    txtPassword.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-    txtUsuario.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-    txtPassword.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-
-    btnIniciarSesion.setFont(new Font("Segoe UI", Font.BOLD, 16));
-    btnIniciarSesion.setBackground(new Color(33, 150, 243));
-    btnIniciarSesion.setForeground(Color.WHITE);
-    btnIniciarSesion.setFocusPainted(false);
-    btnIniciarSesion.setBorder(BorderFactory.createEmptyBorder(12, 22, 12, 22));
-    btnIniciarSesion.setOpaque(true);
-    btnIniciarSesion.setPreferredSize(new Dimension(150, 46));
-    btnIniciarSesion.addActionListener(new java.awt.event.ActionListener() {
-        public void actionPerformed(java.awt.event.ActionEvent evt) {
-            btnIniciarSesionActionPerformed(evt);
-        }
-    });
-
-    panelFormulario.add(lblUsuario);
-    panelFormulario.add(javax.swing.Box.createVerticalStrut(6));
-    panelFormulario.add(txtUsuario);
-    panelFormulario.add(javax.swing.Box.createVerticalStrut(18));
-    panelFormulario.add(lblClave);
-    panelFormulario.add(javax.swing.Box.createVerticalStrut(6));
-    panelFormulario.add(txtPassword);
-    panelFormulario.add(javax.swing.Box.createVerticalStrut(26));
-
-    panelBoton.setOpaque(false);
-    panelBoton.add(btnIniciarSesion);
-
-    panelFormulario.add(panelBoton);
-
-    JPanel formContainer = new JPanel(new BorderLayout());
-    formContainer.setOpaque(false);
-    formContainer.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(new Color(225, 225, 225)),
-            BorderFactory.createEmptyBorder(28, 28, 28, 28)
-    ));
-    formContainer.setBackground(Color.WHITE);
-    formContainer.add(panelFormulario, BorderLayout.CENTER);
-
-    panelContenido.add(formContainer, BorderLayout.CENTER);
-
-    panelPrincipal.add(panelCabecera, BorderLayout.NORTH);
-    panelPrincipal.add(panelContenido, BorderLayout.CENTER);
-
-    setContentPane(panelPrincipal);
-    pack();
-}
-
-private void btnIniciarSesionActionPerformed(java.awt.event.ActionEvent evt) {
-
-    String usuario = txtUsuario.getText().trim();
-    String pass = new String(txtPassword.getPassword()).trim();
-
-    if (usuario.isEmpty() || pass.isEmpty()) {
-        JOptionPane.showMessageDialog(
-            this,
-            "Por favor complete todos los campos.",
-            "Campos vacíos",
-            JOptionPane.WARNING_MESSAGE
-        );
-        return;
+    public LoginView() {
+        initComponents();
+        WindowConfig.configurarSecundaria(this);
     }
 
-    String sql = "SELECT * FROM usuarios WHERE usuario = ? AND clave = ? AND estado = 'ACTIVO'";
+    private void initComponents() {
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setTitle("SIICOR - Login");
+        setSize(1280, 720);
 
-    try (Connection conn = Conexion.conectar()) {
+        panelPrincipal = new JPanel(new GridLayout(1, 2));
 
-        if (conn == null) {
-            JOptionPane.showMessageDialog(
-                this,
-                "No se pudo establecer conexión con la base de datos.",
-                "Error Crítico",
-                JOptionPane.ERROR_MESSAGE
-            );
+        // --- PANEL IZQUIERDO (Imagen) ---
+        panelIzquierdo = new JPanel(new BorderLayout()) {
+            private Image bgImage;
+            {
+                try {
+                    // Cargamos la imagen solicitada
+                    bgImage = new ImageIcon("media/Gemini_Generated_Image_f87k5lf87k5lf87k.png").getImage();
+                } catch (Exception e) {
+                    System.err.println("No se pudo cargar la imagen de fondo: " + e.getMessage());
+                }
+            }
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                if (bgImage != null) {
+                    // Dibujamos la imagen escalada para que ocupe todo el panel izquierdo
+                    g.drawImage(bgImage, 0, 0, getWidth(), getHeight(), this);
+                }
+            }
+        };
+        panelIzquierdo.setBackground(Color.DARK_GRAY);
+
+        // Logotipo "SIICOR" en la esquina superior izquierda
+        JPanel logoPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 40, 40));
+        logoPanel.setOpaque(false);
+        JLabel lblLogo = new JLabel("SIICOR");
+        lblLogo.setFont(new Font("Segoe UI", Font.BOLD, 28));
+        lblLogo.setForeground(Color.WHITE);
+        logoPanel.add(lblLogo);
+        panelIzquierdo.add(logoPanel, BorderLayout.NORTH);
+
+        // --- PANEL DERECHO (Formulario) ---
+        panelDerecho = new JPanel(new GridBagLayout());
+        panelDerecho.setBackground(Color.WHITE);
+
+        JPanel formPanel = new JPanel();
+        formPanel.setLayout(new BoxLayout(formPanel, BoxLayout.Y_AXIS));
+        formPanel.setOpaque(false);
+        formPanel.setPreferredSize(new Dimension(360, 480));
+        formPanel.setMaximumSize(new Dimension(360, 480));
+
+        // Títulos
+        JLabel lblTitulo = new JLabel("Bienvenido a SIICOR!");
+        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 28));
+        lblTitulo.setForeground(new Color(25, 30, 36));
+        lblTitulo.setAlignmentX(Component.LEFT_ALIGNMENT);
+        
+        JLabel lblSubtitulo = new JLabel("Inicia sesión en tu cuenta");
+        lblSubtitulo.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        lblSubtitulo.setForeground(new Color(150, 150, 150));
+        lblSubtitulo.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        // Campo Usuario
+        JLabel lblUsuario = new JLabel("Usuario");
+        lblUsuario.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblUsuario.setForeground(new Color(100, 100, 100));
+        lblUsuario.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        txtUsuario = new JTextField();
+        txtUsuario.setFont(new Font("Segoe UI", Font.PLAIN, 15));
+        txtUsuario.setMaximumSize(new Dimension(360, 45));
+        txtUsuario.setPreferredSize(new Dimension(360, 45));
+        txtUsuario.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(200, 200, 200), 1, true),
+                BorderFactory.createEmptyBorder(5, 12, 5, 12)
+        ));
+        txtUsuario.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        // Campo Contraseña
+        JLabel lblClave = new JLabel("Contraseña");
+        lblClave.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblClave.setForeground(new Color(100, 100, 100));
+        lblClave.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        txtPassword = new JPasswordField();
+        txtPassword.setFont(new Font("Segoe UI", Font.PLAIN, 15));
+        txtPassword.setMaximumSize(new Dimension(360, 45));
+        txtPassword.setPreferredSize(new Dimension(360, 45));
+        txtPassword.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(200, 200, 200), 1, true),
+                BorderFactory.createEmptyBorder(5, 12, 5, 12)
+        ));
+        txtPassword.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        // Botón Ingresar
+        btnIniciarSesion = new JButton("Ingresar");
+        btnIniciarSesion.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        btnIniciarSesion.setBackground(new Color(20, 20, 20)); // Casi negro
+        btnIniciarSesion.setForeground(Color.WHITE);
+        btnIniciarSesion.setFocusPainted(false);
+        btnIniciarSesion.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        btnIniciarSesion.setAlignmentX(Component.LEFT_ALIGNMENT);
+        btnIniciarSesion.setMaximumSize(new Dimension(360, 50));
+        btnIniciarSesion.setPreferredSize(new Dimension(360, 50));
+        btnIniciarSesion.setOpaque(true);
+        btnIniciarSesion.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnIniciarSesion.addActionListener(this::btnIniciarSesionActionPerformed);
+
+
+
+        // Añadir elementos al formulario con márgenes
+        formPanel.add(lblTitulo);
+        formPanel.add(Box.createRigidArea(new Dimension(0, 10)));
+        formPanel.add(lblSubtitulo);
+        formPanel.add(Box.createRigidArea(new Dimension(0, 40)));
+        
+        formPanel.add(lblUsuario);
+        formPanel.add(Box.createRigidArea(new Dimension(0, 8)));
+        formPanel.add(txtUsuario);
+        formPanel.add(Box.createRigidArea(new Dimension(0, 20)));
+        
+        formPanel.add(lblClave);
+        formPanel.add(Box.createRigidArea(new Dimension(0, 8)));
+        formPanel.add(txtPassword);
+        formPanel.add(Box.createRigidArea(new Dimension(0, 45)));
+        
+        formPanel.add(btnIniciarSesion);
+        formPanel.add(Box.createRigidArea(new Dimension(0, 35)));
+        
+
+
+        // Posicionar el formPanel en el centro del panelDerecho
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        gbc.anchor = GridBagConstraints.CENTER;
+        panelDerecho.add(formPanel, gbc);
+
+        // Añadir paneles al frame
+        panelPrincipal.add(panelIzquierdo);
+        panelPrincipal.add(panelDerecho);
+
+        setContentPane(panelPrincipal);
+        getRootPane().setDefaultButton(btnIniciarSesion);
+        pack();
+    }
+
+    private void btnIniciarSesionActionPerformed(ActionEvent evt) {
+        String usuario = txtUsuario.getText().trim();
+        String pass = new String(txtPassword.getPassword()).trim();
+
+        if (usuario.isEmpty() || pass.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Por favor complete todos los campos.", "Campos vacíos", JOptionPane.WARNING_MESSAGE);
             return;
         }
 
-        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            pstmt.setString(1, usuario);
-            pstmt.setString(2, pass);
+        String sql = "SELECT * FROM usuarios WHERE usuario = ? AND clave = ? AND estado = 'ACTIVO'";
 
-            try (ResultSet rs = pstmt.executeQuery()) {
-                if (rs.next()) {
-                    MenuPrincipalView menuPrincipal = new MenuPrincipalView();
-                    menuPrincipal.setLocationRelativeTo(null);
-                    menuPrincipal.setVisible(true);
-                    this.dispose();
-                } else {
-                    JOptionPane.showMessageDialog(
-                        this,
-                        "Usuario, contraseña incorrectos o usuario inactivo",
-                        "Error de Login",
-                        JOptionPane.ERROR_MESSAGE
-                    );
+        try (Connection conn = Conexion.conectar()) {
+            if (conn == null) {
+                JOptionPane.showMessageDialog(this, "No se pudo establecer conexión con la base de datos.", "Error Crítico", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+                pstmt.setString(1, usuario);
+                pstmt.setString(2, pass);
+
+                try (ResultSet rs = pstmt.executeQuery()) {
+                    if (rs.next()) {
+                        String rol = rs.getString("rol");
+                        util.Session.setUsuarioLogueado(usuario);
+                        util.Session.setRolLogueado(rol);
+                        MenuPrincipalView menuPrincipal = new MenuPrincipalView();
+                        menuPrincipal.setLocationRelativeTo(null);
+                        menuPrincipal.setVisible(true);
+                        this.dispose();
+                    } else {
+                        JOptionPane.showMessageDialog(this, "Usuario, contraseña incorrectos o usuario inactivo", "Error de Login", JOptionPane.ERROR_MESSAGE);
+                    }
                 }
             }
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Error al consultar la base de datos: " + e.getMessage(), "Error de Base de Datos", JOptionPane.ERROR_MESSAGE);
         }
-
-    } catch (SQLException e) {
-        JOptionPane.showMessageDialog(
-            this,
-            "Error al consultar la base de datos: " + e.getMessage(),
-            "Error de Base de Datos",
-            JOptionPane.ERROR_MESSAGE
-        );
     }
-}
 
-public static void main(String args[]) {
-    java.awt.EventQueue.invokeLater(new Runnable() {
-        public void run() {
+    public static void main(String args[]) {
+        java.awt.EventQueue.invokeLater(() -> {
             new LoginView().setVisible(true);
-        }
-    });
-}
-
+        });
+    }
 }
